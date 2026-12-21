@@ -1,0 +1,8 @@
+{
+  "name": "ironlog",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "lucide-react": "^0.460.0", "react": "^19.0.0", "react-dom": "^19.0.0" },
+  "devDependencies": { "@tailwindcss/cli": "^4.0.0", "esbuild": "^0.25.0", "tailwindcss": "^4.0.0" }
+}
