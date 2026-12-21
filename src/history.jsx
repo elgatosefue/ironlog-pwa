@@ -21,14 +21,14 @@ export function Calendar({ workouts, selected, onSelect }) {
         <button aria-label="Next month" className="h-12 w-12 grid place-items-center" onClick={() => move(1)}><ChevronRight /></button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-sm">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="text-slate-500 text-xs">{d}</span>)}
+        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} className="text-neutral-500 text-xs">{d}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={"b" + i} />)}
         {Array.from({ length: days }, (_, i) => {
           const k = dayKey(new Date(month.getFullYear(), month.getMonth(), i + 1));
           const has = trained.has(k);
           return (
             <button key={k} disabled={!has} onClick={() => onSelect(selected === k ? null : k)}
-              className={`h-11 rounded-lg ${selected === k ? "bg-white text-slate-950 font-bold" : has ? "bg-amber-400 text-slate-950 font-bold" : "text-slate-400"}`}>{i + 1}</button>
+              className={`h-11 rounded-lg ${selected === k ? "bg-white text-black font-bold" : has ? "bg-orange-600 text-black font-bold" : "text-neutral-400"}`}>{i + 1}</button>
           );
         })}
       </div>
@@ -60,19 +60,19 @@ export function HistoryTab({ data, update, confirm, toast }) {
       <h1 className="text-2xl font-black pt-4">History</h1>
       <Chips options={["List", "Calendar"]} value={view} onChange={(v) => { setView(v); setDay(null); }} />
       {view === "Calendar" && <Calendar workouts={data.workouts} selected={day} onSelect={setDay} />}
-      {!sorted.length && <p className="py-8 text-center text-slate-400">Finished workouts appear here.</p>}
+      {!sorted.length && <p className="py-8 text-center text-neutral-400">Finished workouts appear here.</p>}
       {filtered.slice(0, limit).map((w) => (
         <article key={w.id} className={card}>
           <button className="w-full text-left p-4" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}>
             <span className="block font-bold">{w.name}</span>
-            <span className="block text-sm text-slate-400">{fmtDate(w.start)}</span>
+            <span className="block text-sm text-neutral-400">{fmtDate(w.start)}</span>
             <span className="block text-sm tabular-nums">{Math.max(1, Math.round((w.end - w.start) / 60000))} min · {fmtVolume(workoutVolume(w), unit)} · {setCount(w)} {setCount(w) === 1 ? "set" : "sets"}</span>
           </button>
           {open === w.id && (
             <div className="px-4 pb-4 space-y-3">
               {w.entries.map((e, i) => (
                 <div key={i}>
-                  <h3 className="font-semibold text-amber-400">{e.name}</h3>
+                  <h3 className="font-semibold text-orange-600">{e.name}</h3>
                   <ul className="text-sm tabular-nums">
                     {e.sets.map((s, k) => (
                       <li key={k}>{k + 1}. {s.kg === null ? "BW" : fmtWeight(s.kg, unit)} × {s.reps}{s.rpe !== null && s.rpe !== undefined ? ` @ RPE ${s.rpe}` : ""}{s.type !== "normal" ? ` (${SET_TYPES[s.type].label})` : ""}</li>

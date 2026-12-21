@@ -7,20 +7,20 @@ import { useBack } from "./platform.js";
 /* =========================================================
    4. SHARED UI
    ========================================================= */
-export const card = "rounded-xl bg-slate-900 border border-slate-800";
-export const field = "w-full h-12 rounded-lg bg-slate-800 border border-slate-700 px-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-amber-400";
+export const card = "rounded-xl bg-neutral-900 border border-neutral-800";
+export const field = "w-full h-12 rounded-lg bg-neutral-800 border border-neutral-700 px-3 text-base text-white placeholder-neutral-500 focus:outline-none focus:border-orange-600";
 export const btn = "h-12 px-4 rounded-lg font-semibold inline-flex items-center justify-center gap-2 active:opacity-70";
-export const primary = `${btn} bg-amber-400 text-slate-950`;
-export const secondary = `${btn} bg-slate-800 text-white`;
+export const primary = `${btn} bg-orange-600 text-black`;
+export const secondary = `${btn} bg-neutral-800 text-white`;
 
 export function Sheet({ title, onClose, children }) {
   useBack(onClose);
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70" onClick={onClose}>
-      <div role="dialog" aria-label={title} className="w-full max-w-md max-h-full flex flex-col rounded-t-2xl bg-slate-900 border-t border-slate-700" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between pl-4 pr-2 py-2 border-b border-slate-800">
+      <div role="dialog" aria-label={title} className="w-full max-w-md max-h-full flex flex-col rounded-t-2xl bg-neutral-900 border-t border-neutral-700" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between pl-4 pr-2 py-2 border-b border-neutral-800">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button aria-label="Close" className="h-12 w-12 grid place-items-center text-slate-300" onClick={onClose}><X size={22} /></button>
+          <button aria-label="Close" className="h-12 w-12 grid place-items-center text-neutral-300" onClick={onClose}><X size={22} /></button>
         </div>
         <div className="overflow-y-auto p-4 space-y-3 pb-8">{children}</div>
       </div>
@@ -30,9 +30,9 @@ export function Sheet({ title, onClose, children }) {
 export function Stat({ label, value, sub }) {
   return (
     <div className={`${card} p-3 min-w-0`}>
-      <div className="text-xs text-slate-400">{label}</div>
+      <div className="text-xs text-neutral-400">{label}</div>
       <div className="text-xl font-bold tabular-nums truncate">{value}</div>
-      {sub && <div className="text-xs text-slate-500">{sub}</div>}
+      {sub && <div className="text-xs text-neutral-500">{sub}</div>}
     </div>
   );
 }
@@ -41,7 +41,7 @@ export function Chips({ options, value, onChange }) {
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button key={o} onClick={() => onChange(o)} aria-pressed={value === o}
-          className={`h-11 px-4 rounded-full text-sm font-semibold ${value === o ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-200"}`}>{o}</button>
+          className={`h-11 px-4 rounded-full text-sm font-semibold ${value === o ? "bg-orange-600 text-black" : "bg-neutral-800 text-neutral-200"}`}>{o}</button>
       ))}
     </div>
   );
@@ -68,12 +68,12 @@ export function ExerciseBrowser({ exercises, onPick, onCreate }) {
   return (
     <div className="space-y-3">
       <div className="relative">
-        <Search size={18} className="absolute left-3 top-4 text-slate-500" />
+        <Search size={18} className="absolute left-3 top-4 text-neutral-500" />
         <input id="ex-search" className={`${field} pl-10`} placeholder="Search exercises" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <Chips options={["All", ...MUSCLES]} value={muscle} onChange={setMuscle} />
       {!creating ? (
-        <button className={`${secondary} w-full`} onClick={() => { setCreating(true); setForm({ ...form, name: q.trim() }); }}><Plus size={18} />Create custom exercise</button>
+        <button className={`${primary} w-full`} onClick={() => { setCreating(true); setForm({ ...form, name: q.trim() }); }}><Plus size={18} />New exercise</button>
       ) : (
         <div className={`${card} p-3 space-y-2`}>
           <input id="ex-name" className={field} placeholder="Exercise name" maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -88,16 +88,16 @@ export function ExerciseBrowser({ exercises, onPick, onCreate }) {
           </div>
         </div>
       )}
-      <ul className="divide-y divide-slate-800">
+      <ul className="divide-y divide-neutral-800">
         {shown.map((e) => (
           <li key={e.id}>
             <button className="w-full flex items-center justify-between gap-3 py-3 text-left" onClick={() => onPick(e)}>
-              <span className="min-w-0"><span className="block font-semibold">{e.name}</span><span className="text-sm text-slate-400">{e.muscle} · {e.equipment}</span></span>
-              <ChevronRight size={18} className="text-slate-500 shrink-0" />
+              <span className="min-w-0"><span className="block font-semibold">{e.name}</span><span className="text-sm text-neutral-400">{e.muscle} · {e.equipment}</span></span>
+              <ChevronRight size={18} className="text-neutral-500 shrink-0" />
             </button>
           </li>
         ))}
-        {!shown.length && <li className="py-6 text-center text-slate-400">No match. Create it above.</li>}
+        {!shown.length && <li className="py-6 text-center text-neutral-400">No match. Create it above.</li>}
       </ul>
     </div>
   );
@@ -105,7 +105,7 @@ export function ExerciseBrowser({ exercises, onPick, onCreate }) {
 
 export function LineChart({ points, unit }) {
   const [sel, setSel] = useState(null);
-  if (!points.length) return <p className="py-10 text-center text-slate-400">Finish a workout with this exercise to see progress.</p>;
+  if (!points.length) return <p className="py-10 text-center text-neutral-400">Finish a workout with this exercise to see progress.</p>;
   const W = 340, H = 180, L = 44, R = 12, T = 14, B = 26;
   const values = points.map((p) => p.v);
   let lo = Math.min(...values), hi = Math.max(...values);
@@ -116,23 +116,23 @@ export function LineChart({ points, unit }) {
   const day = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   return (
     <div>
-      <p className="text-sm text-slate-300 mb-1 tabular-nums">{fmtDate(points[i].date)}: <b>{round(points[i].v, 1)} {unit}</b></p>
+      <p className="text-sm text-neutral-300 mb-1 tabular-nums">{fmtDate(points[i].date)}: <b>{round(points[i].v, 1)} {unit}</b></p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Progress over time">
         {[lo, (lo + hi) / 2, hi].map((v) => (
           <g key={v}>
-            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#1e293b" />
-            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{round(v, 1)}</text>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#262626" />
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#a3a3a3">{round(v, 1)}</text>
           </g>
         ))}
-        <polyline fill="none" stroke="#fbbf24" strokeWidth="2.5" points={points.map((p, k) => `${x(k)},${y(p.v)}`).join(" ")} />
+        <polyline fill="none" stroke="#e67300" strokeWidth="2.5" points={points.map((p, k) => `${x(k)},${y(p.v)}`).join(" ")} />
         {points.map((p, k) => (
           <g key={k} onClick={() => setSel(k)}>
             <circle cx={x(k)} cy={y(p.v)} r="14" fill="transparent" />
-            <circle cx={x(k)} cy={y(p.v)} r={k === i ? 5.5 : 3.5} fill="#fbbf24" />
+            <circle cx={x(k)} cy={y(p.v)} r={k === i ? 5.5 : 3.5} fill="#e67300" />
           </g>
         ))}
-        <text x={L} y={H - 6} fontSize="11" fill="#94a3b8">{day(points[0].date)}</text>
-        {points.length > 1 && <text x={W - R} y={H - 6} textAnchor="end" fontSize="11" fill="#94a3b8">{day(points[points.length - 1].date)}</text>}
+        <text x={L} y={H - 6} fontSize="11" fill="#a3a3a3">{day(points[0].date)}</text>
+        {points.length > 1 && <text x={W - R} y={H - 6} textAnchor="end" fontSize="11" fill="#a3a3a3">{day(points[points.length - 1].date)}</text>}
       </svg>
     </div>
   );

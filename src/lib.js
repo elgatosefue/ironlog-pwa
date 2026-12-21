@@ -108,6 +108,14 @@ export function sanitize(raw) {
     muscle: MUSCLES.includes(c.muscle) ? c.muscle : "Core",
     equipment: EQUIPMENT.includes(c.equipment) ? c.equipment : "Other",
   }));
+  const programEdits = {};
+  Object.entries(isObj(raw.programEdits) ? raw.programEdits : {}).forEach(([ref, entries]) => {
+    if (!/^main-2month:w[1-8]d[1-4]$/.test(ref)) return;
+    programEdits[ref] = list(entries).map((e) => ({
+      exId: text(e.exId, "unknown"), rest: restValue(e.rest),
+      sets: list(e.sets).slice(0, 20).map((x) => ({ type: cleanType(x.type), kg: num(x.kg), reps: num(x.reps) })),
+    }));
+  });
   let active = null;
   if (isObj(raw.active)) {
     active = {
@@ -132,7 +140,7 @@ export function sanitize(raw) {
       rest: restValue(s.rest) ?? DEFAULT_SETTINGS.rest,
       sound: s.sound !== false, vibrate: s.vibrate !== false, awake: s.awake !== false, programSince: num(s.programSince) || 0,
     },
-    custom, workouts, templates, active,
+    custom, programEdits, workouts, templates, active,
   };
 }
 

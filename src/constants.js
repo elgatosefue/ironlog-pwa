@@ -8,10 +8,10 @@ export const LB_PER_KG = 2.2046226218;
 export const MUSCLES = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"];
 export const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight", "Other"];
 export const SET_TYPES = {
-  normal: { label: "Normal", short: "", cls: "bg-slate-700 text-white" },
-  warmup: { label: "Warm-up", short: "W", cls: "bg-sky-500 text-slate-950" },
-  drop: { label: "Drop set", short: "D", cls: "bg-fuchsia-500 text-slate-950" },
-  failure: { label: "Failure", short: "F", cls: "bg-red-500 text-slate-950" },
+  normal: { label: "Normal", short: "", cls: "bg-neutral-700 text-white" },
+  warmup: { label: "Warm-up", short: "W", cls: "bg-sky-500 text-black" },
+  drop: { label: "Drop set", short: "D", cls: "bg-fuchsia-500 text-black" },
+  failure: { label: "Failure", short: "F", cls: "bg-red-500 text-black" },
 };
 
 export const BUILT_IN = [
@@ -78,4 +78,4 @@ export const STARTER_TEMPLATES = [
 ];
 
 export const DEFAULT_SETTINGS = { unit: "kg", rest: 90, sound: true, vibrate: true, awake: true, programSince: 0 };
-export const freshData = () => ({ settings: { ...DEFAULT_SETTINGS }, custom: [], workouts: [], templates: STARTER_TEMPLATES, active: null });
+export const freshData = () => ({ settings: { ...DEFAULT_SETTINGS }, custom: [], programEdits: {}, workouts: [], templates: STARTER_TEMPLATES, active: null });

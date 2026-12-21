@@ -7,7 +7,7 @@ import { card, btn, Stat, Chips, LineChart } from "./ui.jsx";
 /* =========================================================
    6. EXERCISES TAB
    ========================================================= */
-export function ExerciseDetail({ exercise, data, onBack, onDelete }) {
+export function ExerciseDetail({ exercise, data, onBack, onDelete, backLabel = "Exercises" }) {
   useBack(onBack);
   const unit = data.settings.unit;
   const sessions = useMemo(() => sessionsFor(data.workouts, exercise.id), [data.workouts, exercise.id]);
@@ -23,9 +23,9 @@ export function ExerciseDetail({ exercise, data, onBack, onDelete }) {
   const show = (v, f) => (v ? f(v, unit) : "–");
   return (
     <div className="space-y-3">
-      <button className={`${btn} -ml-4 text-amber-400`} onClick={onBack}><ChevronLeft size={20} />Exercises</button>
-      <div><h1 className="text-2xl font-black">{exercise.name}</h1><p className="text-slate-400">{exercise.muscle} · {exercise.equipment}</p></div>
-      <h2 className="font-bold flex items-center gap-2"><Trophy size={18} className="text-amber-400" />Personal records</h2>
+      <button className={`${btn} -ml-4 text-orange-600`} onClick={onBack}><ChevronLeft size={20} />{backLabel}</button>
+      <div><h1 className="text-2xl font-black">{exercise.name}</h1><p className="text-neutral-400">{exercise.muscle} · {exercise.equipment}</p></div>
+      <h2 className="font-bold flex items-center gap-2"><Trophy size={18} className="text-orange-600" />Personal records</h2>
       <div className="grid grid-cols-2 gap-2">
         {assisted && <Stat label="Least help" value={best.assist < Infinity ? fmtWeight(best.assist, unit) : "–"} />}
         <Stat label="Max weight" value={show(best.weight, fmtWeight)} />

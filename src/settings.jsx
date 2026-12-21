@@ -52,12 +52,13 @@ export function SettingsTab({ data, update, confirm, toast }) {
   const toggle = (key, label) => (
     <button className="w-full flex items-center justify-between h-12" role="switch" aria-checked={s[key]} onClick={() => change({ [key]: !s[key] })}>
       <span>{label}</span>
-      <span className={`w-14 h-8 rounded-full p-1 flex ${s[key] ? "bg-amber-400 justify-end" : "bg-slate-700 justify-start"}`}><span className="w-6 h-6 rounded-full bg-white" /></span>
+      <span className={`w-14 h-8 rounded-full p-1 flex ${s[key] ? "bg-orange-600 justify-end" : "bg-neutral-700 justify-start"}`}><span className="w-6 h-6 rounded-full bg-white" /></span>
     </button>
   );
   return (
     <div className="space-y-3">
       <h1 className="text-2xl font-black pt-4">Settings</h1>
+      <p className="text-sm text-neutral-400">IronLog version 2</p>
       <section className={`${card} p-4 space-y-3`}>
         <h2 className="font-bold">Units</h2>
         <Chips options={["kg", "lbs"]} value={s.unit} onChange={changeUnit} />
@@ -78,7 +79,7 @@ export function SettingsTab({ data, update, confirm, toast }) {
       </section>
       <section className={`${card} p-4 space-y-2`}>
         <h2 className="font-bold">Data management</h2>
-        <p className="text-sm text-slate-400">Your data is stored only in this browser on this device. Clearing site data erases it, so export a backup regularly.</p>
+        <p className="text-sm text-neutral-400">Your data is stored only in this browser on this device. Clearing site data erases it, so export a backup regularly.</p>
         <button className={`${primary} w-full`} onClick={() => exportFile("json")}><Download size={18} />Export backup (JSON)</button>
         <button className={`${secondary} w-full`} onClick={() => exportFile("csv")}><Download size={18} />Export sets (CSV)</button>
         <button className={`${secondary} w-full`} onClick={() => fileRef.current.click()}><Upload size={18} />Import backup (JSON)</button>

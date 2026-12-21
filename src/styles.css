@@ -2,7 +2,10 @@
 
 :root { color-scheme: dark; }
 html, body, #root { height: 100%; margin: 0; }
-body { background: #020617; color: #fff; overscroll-behavior: none; }
+body { background: #000; color: #fff; overscroll-behavior: none; }
 .app-shell { height: 100%; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .set-grid { display: grid; grid-template-columns: 2.25rem minmax(0,1fr) 4.25rem 3.25rem 2.75rem 3rem; gap: .25rem; align-items: center; }
 .sticky-head { position: sticky; top: 0; z-index: 10; }
+
+/* dark orange accent */
+@theme { --color-orange-600: #e67300; }

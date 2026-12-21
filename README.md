@@ -21,4 +21,5 @@ Close the installed app completely and reopen it to get the new version.
 | src/lib.js | calculations, import checks, CSV |
 | src/platform.js | storage, file export, sound, back button |
 | src/workout.jsx | workout logger, rest timer, program card |
+| src/editor.jsx, progress.jsx | program editor, progress tab |
 | src/exercises.jsx, history.jsx, settings.jsx | the other tabs |
