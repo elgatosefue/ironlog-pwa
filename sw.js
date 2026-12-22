@@ -1,9 +1,10 @@
 /* IronLog service worker: cache the whole app, then serve it from the cache. */
-const VERSION = "8feba56b68"; // the build script replaces this whenever a file changes
+const VERSION = "35a4cb4f7f"; // the build script replaces this whenever a file changes
 const CACHE = "ironlog-" + VERSION;
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.json",
   "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png",
+  "./fonts/opensans.woff", "./fonts/sourcesans.woff", "./fonts/lora.woff",
 ];
 
 self.addEventListener("install", (event) => {
@@ -16,6 +17,13 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys()
     .then((keys) => Promise.all(keys.filter((k) => k.startsWith("ironlog-") && k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
+});
+
+// Tapping the rest notification brings the app back to the front.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true })
+    .then((list) => (list.length ? list[0].focus() : self.clients.openWindow("./"))));
 });
 
 self.addEventListener("fetch", (event) => {

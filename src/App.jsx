@@ -36,6 +36,11 @@ export default function App() {
     catch (e) { setProblem("Could not save. Storage is full or blocked. Export a backup from Settings."); }
   }, [data]);
   useEffect(() => { navigator.storage?.persist?.().catch(() => {}); }, []);
+  const { font, textSize } = data.settings;
+  useEffect(() => {
+    document.documentElement.dataset.font = font;
+    document.documentElement.style.fontSize = { large: "17.5px", xl: "19px" }[textSize] || "";
+  }, [font, textSize]);
   useEffect(() => {
     if (!message) return;
     const id = setTimeout(() => setMessage(""), 3000);
@@ -44,7 +49,7 @@ export default function App() {
   useEffect(() => { mainRef.current?.scrollTo(0, 0); }, [tab, detail]);
 
   const exercise = exercises.find((e) => e.id === detail);
-  const used = (id) => data.templates.some((t) => t.entries.some((e) => e.exId === id)) || data.active?.entries.some((e) => e.exId === id) || Object.values(data.programEdits).some((day) => day.some((e) => e.exId === id));
+  const used = (id) => data.templates.some((t) => t.entries.some((e) => e.exId === id)) || data.active?.entries.some((e) => e.exId === id) || data.programs.some((p) => p.days.some((d) => d.entries.some((e) => e.exId === id))) || Object.values(data.programEdits).some((day) => day.some((e) => e.exId === id));
 
   return (
     <div className="app-shell mx-auto max-w-md flex flex-col bg-black text-white">

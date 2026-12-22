@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { PROGRAM } from "./program.js";
 import { card, field, btn, primary, secondary, Sheet, Chips, ExerciseBrowser } from "./ui.jsx";
 
@@ -7,23 +7,33 @@ export const programDays = (data) => PROGRAM.days.map((d) => (data.programEdits[
 
 const plainSets = (n, reps) => Array.from({ length: n }, () => ({ type: "normal", kg: null, reps }));
 
-export function DayEditor({ dayRef, data, update, exercises, addExercise, confirm, onClose }) {
-  const [scope, setScope] = useState("This week");
+export function DayEditor({ program, dayRef, data, update, exercises, addExercise, confirm, onClose }) {
+  const custom = program.id !== PROGRAM.id;
+  const [scope, setScope] = useState(custom ? "This and later weeks" : "This week");
   const [picking, setPicking] = useState(null); // { swap: exId } or { add: true }
-  const day = programDays(data).find((d) => d.ref === dayRef);
+  const daysOf = (d) => (custom ? d.programs.find((p) => p.id === program.id)?.days || [] : programDays(d));
+  const day = daysOf(data).find((d) => d.ref === dayRef);
   const nameOf = (id) => exercises.find((x) => x.id === id)?.name || "Deleted exercise";
 
   /* Apply one change to this day, or to this weekday in this and all later weeks. */
   const apply = (change) => update((d) => {
     const weekday = dayRef.split("d").pop();
-    const edits = { ...d.programEdits };
-    programDays(d)
+    const changed = {};
+    daysOf(d)
       .filter((x) => x.ref === dayRef || (scope === "This and later weeks" && x.week > day.week && x.ref.endsWith("d" + weekday)))
       .forEach((x) => {
         const next = change(x.entries);
-        if (next !== x.entries) edits[x.ref] = next;
+        if (next !== x.entries) changed[x.ref] = next;
       });
-    return { ...d, programEdits: edits };
+    if (!custom) return { ...d, programEdits: { ...d.programEdits, ...changed } };
+    return { ...d, programs: d.programs.map((p) => (p.id !== program.id ? p : { ...p, days: p.days.map((x) => (changed[x.ref] ? { ...x, entries: changed[x.ref] } : x)) })) };
+  });
+  const move = (exId, step) => apply((entries) => {
+    const i = entries.findIndex((e) => e.exId === exId);
+    if (i < 0 || !entries[i + step]) return entries;
+    const next = [...entries];
+    [next[i], next[i + step]] = [next[i + step], next[i]];
+    return next;
   });
   const onEntry = (exId, fn) => apply((entries) => (entries.some((e) => e.exId === exId) ? entries.map((e) => (e.exId === exId ? fn(e) : e)) : entries));
 
@@ -43,7 +53,11 @@ export function DayEditor({ dayRef, data, update, exercises, addExercise, confir
         const same = reps.every((r) => r === reps[0]);
         return (
           <div key={`${e.exId}-${i}`} className={`${card} p-3 space-y-2`}>
-            <div className="font-bold">{nameOf(e.exId)}</div>
+            <div className="flex items-center gap-2">
+              <span className="flex-1 min-w-0 font-bold">{nameOf(e.exId)}</span>
+              <button aria-label={`Move ${nameOf(e.exId)} up`} className={secondary} disabled={i === 0} onClick={() => move(e.exId, -1)}><ArrowUp size={18} /></button>
+              <button aria-label={`Move ${nameOf(e.exId)} down`} className={secondary} disabled={i === day.entries.length - 1} onClick={() => move(e.exId, 1)}><ArrowDown size={18} /></button>
+            </div>
             <div className="flex items-center gap-2">
               <button aria-label={`One set less of ${nameOf(e.exId)}`} className={secondary} disabled={e.sets.length <= 1} onClick={() => onEntry(e.exId, (x) => resize(x, x.sets.length - 1))}>−</button>
               <span className="text-sm whitespace-nowrap">{e.sets.length} sets</span>
@@ -65,7 +79,7 @@ export function DayEditor({ dayRef, data, update, exercises, addExercise, confir
       })}
       <button className={`${secondary} w-full`} onClick={() => setPicking({ add: true })}><Plus size={18} />Add exercise to this day</button>
       <button className={`${primary} w-full`} onClick={onClose}>Done</button>
-      {data.programEdits[dayRef] && (
+      {!custom && data.programEdits[dayRef] && (
         <button className={`${btn} w-full text-neutral-400`} onClick={() => confirm(`Put ${day.name} back to the original plan?`, "Reset", () => update((d) => { const edits = { ...d.programEdits }; delete edits[dayRef]; return { ...d, programEdits: edits }; }))}>Reset this day</button>
       )}
       {picking && (

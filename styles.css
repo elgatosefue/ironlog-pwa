@@ -43,6 +43,7 @@
     --text-2xl--line-height: calc(2 / 1.5);
     --text-3xl: 1.875rem;
     --text-3xl--line-height: calc(2.25 / 1.875);
+    --font-weight-normal: 400;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
     --font-weight-black: 900;
@@ -303,6 +304,9 @@
   .w-6 {
     width: calc(var(--spacing) * 6);
   }
+  .w-8 {
+    width: calc(var(--spacing) * 8);
+  }
   .w-11 {
     width: calc(var(--spacing) * 11);
   }
@@ -320,6 +324,9 @@
   }
   .min-w-0 {
     min-width: 0px;
+  }
+  .min-w-12 {
+    min-width: calc(var(--spacing) * 12);
   }
   .flex-1 {
     flex: 1;
@@ -387,6 +394,11 @@
   .gap-4 {
     gap: calc(var(--spacing) * 4);
   }
+  :where(.space-y-1 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(var(--spacing) * var(--tw-space-y-reverse));
+    margin-block-end: calc(var(--spacing) * calc(1 - var(--tw-space-y-reverse)));
+  }
   :where(.space-y-2 > :not(:last-child)) {
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 2) * var(--tw-space-y-reverse));
@@ -440,6 +452,10 @@
     border-style: var(--tw-border-style);
     border-width: 1px;
   }
+  .border-2 {
+    border-style: var(--tw-border-style);
+    border-width: 2px;
+  }
   .border-t {
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
@@ -456,6 +472,9 @@
   }
   .border-neutral-800 {
     border-color: var(--color-neutral-800);
+  }
+  .border-orange-600 {
+    border-color: var(--color-orange-600);
   }
   .border-orange-700 {
     border-color: var(--color-orange-700);
@@ -556,6 +575,9 @@
   .pb-8 {
     padding-bottom: calc(var(--spacing) * 8);
   }
+  .pl-2 {
+    padding-left: calc(var(--spacing) * 2);
+  }
   .pl-4 {
     padding-left: calc(var(--spacing) * 4);
   }
@@ -608,6 +630,10 @@
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
   }
+  .font-normal {
+    --tw-font-weight: var(--font-weight-normal);
+    font-weight: var(--font-weight-normal);
+  }
   .font-semibold {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
@@ -650,6 +676,9 @@
     --tw-numeric-spacing: tabular-nums;
     font-variant-numeric: var(--tw-ordinal,) var(--tw-slashed-zero,) var(--tw-numeric-figure,) var(--tw-numeric-spacing,) var(--tw-numeric-fraction,);
   }
+  .line-through {
+    text-decoration-line: line-through;
+  }
   .placeholder-neutral-500::placeholder {
     color: var(--color-neutral-500);
   }
@@ -683,7 +712,7 @@ body {
 }
 .set-grid {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0,1fr) 4.25rem 3.25rem 2.75rem 3rem;
+  grid-template-columns: 36px minmax(0,1fr) 68px 52px 44px 48px;
   gap: .25rem;
   align-items: center;
 }
@@ -691,6 +720,33 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
+}
+@font-face {
+  font-family: "IronOpen";
+  src: url("fonts/opensans.woff") format("woff");
+  font-weight: 200 900;
+  font-display: swap;
+}
+html[data-font="opensans"] {
+  font-family: "IronOpen", sans-serif;
+}
+@font-face {
+  font-family: "IronSource";
+  src: url("fonts/sourcesans.woff") format("woff");
+  font-weight: 200 900;
+  font-display: swap;
+}
+html[data-font="sourcesans"] {
+  font-family: "IronSource", sans-serif;
+}
+@font-face {
+  font-family: "IronLora";
+  src: url("fonts/lora.woff") format("woff");
+  font-weight: 200 900;
+  font-display: swap;
+}
+html[data-font="lora"] {
+  font-family: "IronLora", serif;
 }
 @property --tw-space-y-reverse {
   syntax: "*";

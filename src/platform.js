@@ -97,3 +97,33 @@ export function useNow(on) {
   }, [on]);
   return now;
 }
+
+/* ---------- background rest alerts ----------
+   Not available in the Claude preview. Android may still freeze a hidden page. */
+export const canNotify = () => !window.claude && "Notification" in window && "serviceWorker" in navigator;
+export async function askNotify() {
+  try { return (await Notification.requestPermission()) === "granted"; } catch (e) { return false; }
+}
+export async function showRestNotification() {
+  try {
+    if (!canNotify() || Notification.permission !== "granted") return;
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification("Rest over", {
+      body: "Start your next set.", tag: "ironlog-rest", renotify: true,
+      icon: "icons/icon-192.png", vibrate: [300, 150, 300, 150, 500],
+    });
+  } catch (e) { /* notifications blocked */ }
+}
+/* A page that is playing audio is not frozen, so play a very faint low tone during the rest. */
+export function startKeepAlive() {
+  if (!audioCtx) return () => {};
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.frequency.value = 30;
+  gain.gain.value = 0.002;
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start();
+  return () => { try { osc.stop(); osc.disconnect(); gain.disconnect(); } catch (e) { /* already stopped */ } };
+}
+export function useKeepAlive(on) {
+  useEffect(() => (on ? startKeepAlive() : undefined), [on]);
+}

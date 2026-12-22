@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Plus, Check, Trash2, Play, Timer } from "lucide-react";
+import { Plus, Check, Trash2, Play, Timer, ArrowUp, ArrowDown, ArrowUpDown, Link } from "lucide-react";
 import { SET_TYPES } from "./constants.js";
 import { PROGRAM } from "./program.js";
 import { DayEditor, programDays } from "./editor.jsx";
-import { uid, num, toUnit, toKg, fmtWeight, fmtVolume, fmtClock, fmtDate, isAssisted, setVolume, workoutVolume, sessionsFor, records, matchPrevious, blankSet, newEntry } from "./lib.js";
-import { unlockAudio, beep, useWakeLock, useNow } from "./platform.js";
-import { card, btn, primary, secondary, Sheet, Stat, ExerciseBrowser } from "./ui.jsx";
+import { uid, num, toUnit, toKg, fmtWeight, fmtVolume, fmtClock, fmtDate, isAssisted, setVolume, workoutVolume, sessionsFor, records, matchPrevious, blankSet, newEntry, groupEntries, newProgram, MAX_WEEKS, WEEKDAYS } from "./lib.js";
+import { unlockAudio, beep, useWakeLock, useNow, useKeepAlive, showRestNotification } from "./platform.js";
+import { card, field, btn, primary, secondary, Sheet, Stat, ExerciseBrowser } from "./ui.jsx";
 
 /* =========================================================
    5. WORKOUT TAB
@@ -45,6 +45,7 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
   const [newSets, setNewSets] = useState(3);
   const [swapping, setSwapping] = useState(null); // entry key
   const [menu, setMenu] = useState(null); // { entry, set }
+  const [ordering, setOrdering] = useState(false);
   const now = useNow(true);
   useWakeLock(settings.awake);
 
@@ -63,7 +64,12 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
     const reps = set.reps !== "" ? set.reps : String(set.tReps ?? prev?.reps ?? "");
     if (!num(reps)) return toast("Enter the reps first.");
     unlockAudio();
-    const rest = entry.rest ?? settings.rest;
+    const group = groupEntries(active.entries).find((g) => g.some((e) => e.key === entry.key));
+    const count = (e) => (e.offset || 0) + e.sets.filter((s) => s.done).length;
+    const round = count(entry) + 1;
+    const waiting = group.find((e) => e.key !== entry.key && count(e) < Math.min(round, (e.offset || 0) + e.sets.length));
+    const rest = waiting ? 0 : group[group.length - 1].rest ?? settings.rest;
+    if (waiting) toast(`Superset: now ${waiting.name}`);
     edit((a) => ({
       ...a,
       restEnd: rest ? Date.now() + rest * 1000 : null,
@@ -72,30 +78,58 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
     }));
   };
 
+  /* Start the rest timer by hand, without ticking a set. */
+  const startTimer = (seconds) => {
+    unlockAudio();
+    edit((a) => ({ ...a, restEnd: Date.now() + seconds * 1000, restTotal: seconds }));
+  };
+
   const quit = () => confirm(
     doneSets.length ? "Quit this workout? Your ticked sets will not be saved." : "Quit this workout? Nothing will be saved.",
     "Quit workout", () => update((d) => ({ ...d, active: null })));
 
   /* Ticked sets stay with the old exercise; the rest move to the new one. */
   const swap = (key, ex) => {
-    edit((a) => ({
-      ...a,
-      entries: a.entries.flatMap((e) => {
-        if (e.key !== key) return [e];
-        const done = e.sets.filter((s) => s.done);
-        const open = e.sets.filter((s) => !s.done);
-        const moved = (open.length ? open : [blankSet()]).map((s) => ({ ...s, weight: "", tKg: null }));
-        const replacement = { ...newEntry(ex, moved), rest: e.rest };
-        return done.length ? [{ ...e, sets: done }, replacement] : [replacement];
-      }),
-    }));
+    edit((a) => {
+      const at = a.entries.findIndex((e) => e.key === key);
+      if (at < 0) return a;
+      const e = a.entries[at];
+      const done = e.sets.filter((s) => s.done);
+      const open = e.sets.filter((s) => !s.done);
+      const moved = (open.length ? open : [blankSet()]).map((s) => ({ ...s, weight: "", tKg: null }));
+      const entries = [...a.entries];
+      entries[at] = { ...newEntry(ex, moved), rest: e.rest, ss: e.ss, offset: (e.offset || 0) + done.length };
+      if (done.length) {
+        // the finished part goes above the superset, so the superset stays together
+        const start = e.ss ? entries.findIndex((x) => x.ss === e.ss) : at;
+        entries.splice(start, 0, { ...e, ss: null, sets: done });
+      }
+      return { ...a, entries };
+    });
     setSwapping(null);
   };
+
+  const moveGroup = (index, step) => edit((a) => {
+    const groups = groupEntries(a.entries);
+    const [g] = groups.splice(index, 1);
+    groups.splice(index + step, 0, g);
+    return { ...a, entries: groups.flat() };
+  });
+  /* Join this exercise (or its superset) with the one below it. */
+  const linkNext = (key) => edit((a) => {
+    const groups = groupEntries(a.entries);
+    const i = groups.findIndex((g) => g.some((e) => e.key === key));
+    if (i < 0 || !groups[i + 1]) return a;
+    const id = uid();
+    const joined = new Set([...groups[i], ...groups[i + 1]].map((e) => e.key));
+    return { ...a, restEnd: null, entries: a.entries.map((e) => (joined.has(e.key) ? { ...e, ss: id } : e)) };
+  });
+  const unlink = (ss) => edit((a) => ({ ...a, entries: a.entries.map((e) => (e.ss === ss ? { ...e, ss: null } : e)) }));
 
   const finish = () => {
     const entries = active.entries
       .map((e) => ({
-        exId: e.exId, name: e.name, rest: e.rest,
+        exId: e.exId, name: e.name, rest: e.rest, ss: e.ss || null,
         sets: e.sets.filter((s) => s.done && num(s.reps)).map((s) => ({
           type: s.type, kg: toKg(num(s.weight), unit), reps: num(s.reps), rpe: num(s.rpe) === null ? null : Math.min(10, num(s.rpe)),
         })),
@@ -142,7 +176,17 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
 
       {!active.entries.length && <p className="py-8 text-center text-neutral-400">Add your first exercise to start logging.</p>}
 
-      {active.entries.map((entry) => {
+      {active.entries.length > 1 && <button className={`${secondary} w-full`} onClick={() => setOrdering(true)}><ArrowUpDown size={18} />Reorder exercises</button>}
+
+      {groupEntries(active.entries).map((group, gi, groups) => (
+        <div key={group[0].key} data-group={group.length} className={group.length > 1 ? "rounded-xl border-2 border-orange-600 p-1 space-y-1" : ""}>
+          {group.length > 1 && (
+            <div className="flex items-center justify-between pl-2">
+              <span className="font-bold text-orange-600">Superset</span>
+              <button className="h-11 px-3 text-sm text-neutral-300" onClick={() => unlink(group[0].ss)}>Split superset</button>
+            </div>
+          )}
+          {group.map((entry, ei) => {
         const history = sessionsFor(workouts, entry.exId);
         const prevSets = history.length ? history[history.length - 1].sets : [];
         let working = 0;
@@ -193,12 +237,23 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
                   else drop();
                 }}><Trash2 size={18} />Remove set</button>
             </div>
+            {ei === group.length - 1 && gi < groups.length - 1 && (
+              <button className={`${btn} w-full bg-neutral-800 text-white`} aria-label={`Superset ${entry.name} with next`} onClick={() => linkNext(entry.key)}><Link size={18} />Superset with next</button>
+            )}
             <button className={`${btn} w-full bg-neutral-800 text-white`} aria-label={`Swap ${entry.name}`} onClick={() => setSwapping(entry.key)}>Swap exercise</button>
           </section>
         );
       })}
+        </div>
+      ))}
 
       <button className={`${primary} w-full`} onClick={() => setPicking(true)}><Plus size={18} />Add exercise</button>
+      <section className={`${card} p-2 space-y-2`} aria-label="Rest timer">
+        <button className={`${secondary} w-full`} onClick={() => startTimer(settings.rest || 90)}><Timer size={18} />Start timer {fmtClock(settings.rest || 90)}</button>
+        <div className="grid grid-cols-4 gap-2">
+          {[60, 120, 180, 300].map((s) => <button key={s} aria-label={`Start ${fmtClock(s)} timer`} className={`${secondary} tabular-nums`} onClick={() => startTimer(s)}>{fmtClock(s)}</button>)}
+        </div>
+      </section>
       <button className={`${btn} w-full text-red-400`} onClick={quit}>Quit workout</button>
 
       {picking && (
@@ -220,6 +275,21 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
           <ExerciseBrowser exercises={exercises} onCreate={addExercise} onPick={(ex) => swap(swapping, ex)} />
         </Sheet>
       )}
+      {ordering && (
+        <Sheet title="Reorder exercises" onClose={() => setOrdering(false)}>
+          {groupEntries(active.entries).map((g, i, all) => (
+            <div key={g[0].key} data-order className={`${card} p-2 flex items-center gap-2`}>
+              <span className="flex-1 min-w-0">
+                {g.length > 1 && <span className="block text-xs text-orange-600 font-bold">Superset</span>}
+                {g.map((e) => <span key={e.key} className="block font-semibold">{e.name}</span>)}
+              </span>
+              <button aria-label={`Move ${g[0].name} up`} className={secondary} disabled={i === 0} onClick={() => moveGroup(i, -1)}><ArrowUp size={20} /></button>
+              <button aria-label={`Move ${g[0].name} down`} className={secondary} disabled={i === all.length - 1} onClick={() => moveGroup(i, 1)}><ArrowDown size={20} /></button>
+            </div>
+          ))}
+          <button className={`${primary} w-full`} onClick={() => setOrdering(false)}>Done</button>
+        </Sheet>
+      )}
       {menuSet && (
         <Sheet title="Set type" onClose={() => setMenu(null)}>
           {Object.entries(SET_TYPES).map(([key, t]) => (
@@ -232,10 +302,12 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
   );
 }
 
-export function ProgramCard({ data, update, begin, exercises, addExercise, confirm }) {
+export function ProgramCard({ program, data, update, begin, exercises, addExercise, confirm }) {
+  const custom = program.id !== PROGRAM.id;
   const [editing, setEditing] = useState(null);
-  const days = programDays(data);
-  const since = data.settings.programSince;
+  const days = custom ? program.days : programDays(data);
+  const weeks = [...new Set(days.map((d) => d.week))];
+  const since = custom ? program.since : data.settings.programSince;
   const done = new Set(data.workouts.filter((w) => w.ref && w.start >= since).map((w) => w.ref));
   const finished = days.filter((d) => done.has(d.ref)).length;
   const next = days.find((d) => !done.has(d.ref));
@@ -246,20 +318,21 @@ export function ProgramCard({ data, update, begin, exercises, addExercise, confi
   return (
     <section className={`${card} p-3 space-y-3`}>
       <div>
-        <h2 className="text-lg font-bold">{PROGRAM.name}</h2>
-        <p className="text-sm text-neutral-400">{finished} of {PROGRAM.days.length} workouts done</p>
-        <div className="h-2 mt-2 rounded-full bg-neutral-800 overflow-hidden"><div className="h-full bg-orange-600" style={{ width: `${(finished / PROGRAM.days.length) * 100}%` }} /></div>
+        <h2 className="text-lg font-bold">{program.name}</h2>
+        <p className="text-sm text-neutral-400">{finished} of {days.length} workouts done</p>
+        <div className="h-2 mt-2 rounded-full bg-neutral-800 overflow-hidden"><div className="h-full bg-orange-600" style={{ width: `${(finished / days.length) * 100}%` }} /></div>
       </div>
-      {next
+      {!next && <p className="font-semibold text-orange-600">Program complete.</p>}
+      {next && (next.entries.length
         ? <button className={`${primary} w-full`} onClick={() => begin(next)}><Play size={18} />Start {next.name}</button>
-        : <p className="font-semibold text-orange-600">Program complete.</p>}
-      {next && <button className={`${secondary} w-full`} onClick={() => setEditing(next.ref)}>Edit {next.name}</button>}
-      {editing && <DayEditor dayRef={editing} data={data} update={update} exercises={exercises} addExercise={addExercise} confirm={confirm} onClose={() => setEditing(null)} />}
+        : <button className={`${primary} w-full`} onClick={() => setEditing(next.ref)}><Plus size={18} />Add exercises to {next.name}</button>)}
+      {next && next.entries.length > 0 && <button className={`${secondary} w-full`} onClick={() => setEditing(next.ref)}>Edit {next.name}</button>}
+      {editing && <DayEditor program={program} dayRef={editing} data={data} update={update} exercises={exercises} addExercise={addExercise} confirm={confirm} onClose={() => setEditing(null)} />}
       <button className={`${secondary} w-full`} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide all weeks" : "Show all weeks"}</button>
       {open && (
         <div className="space-y-2">
           <div className="grid grid-cols-4 gap-2">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+            {weeks.map((n) => (
               <button key={n} aria-pressed={shownWeek === n} onClick={() => setWeek(n)}
                 className={`h-11 rounded-lg font-semibold ${shownWeek === n ? "bg-orange-600 text-black" : "bg-neutral-800"}`}>Wk {n}</button>
             ))}
@@ -267,6 +340,7 @@ export function ProgramCard({ data, update, begin, exercises, addExercise, confi
           {days.filter((d) => d.week === shownWeek).map((d) => (
             <div key={d.ref} data-day={d.ref} className="rounded-lg bg-neutral-800 p-3">
               <span className="flex items-center justify-between gap-2 font-bold">{d.name}{done.has(d.ref) && <Check size={20} className="text-orange-600 shrink-0" aria-label="Done" />}</span>
+              {!d.entries.length && <span className="block text-sm text-neutral-400">No exercises yet.</span>}
               {d.entries.map((e, i) => (
                 <span key={i} className="flex justify-between gap-3 text-sm text-neutral-300">
                   <span className="min-w-0">{exName(e.exId)}</span>
@@ -275,11 +349,14 @@ export function ProgramCard({ data, update, begin, exercises, addExercise, confi
               ))}
               <span className="grid grid-cols-2 gap-2 pt-3">
                 <button className={`${btn} bg-neutral-900 text-white`} aria-label={`Edit ${d.name}`} onClick={() => setEditing(d.ref)}>Edit</button>
-                <button className={primary} aria-label={`Do ${d.name}`} onClick={() => begin(d)}>Start</button>
+                <button className={primary} disabled={!d.entries.length} aria-label={`Do ${d.name}`} onClick={() => begin(d)}>Start</button>
               </span>
             </div>
           ))}
-          {finished > 0 && <button className={`${btn} w-full text-neutral-400`} onClick={() => confirm("Start the program again from week 1? Your history is kept.", "Restart", () => update((x) => ({ ...x, settings: { ...x.settings, programSince: Date.now() } })))}>Restart program</button>}
+          {finished > 0 && <button className={`${btn} w-full text-neutral-400`} onClick={() => confirm("Start the program again from week 1? Your history is kept.", "Restart", () => update((x) => (custom
+            ? { ...x, programs: x.programs.map((p) => (p.id === program.id ? { ...p, since: Date.now() } : p)) }
+            : { ...x, settings: { ...x.settings, programSince: Date.now() } })))}>Restart program</button>}
+          {custom && <button className={`${btn} w-full text-red-400`} onClick={() => confirm(`Delete the program “${program.name}”? Your workout history is kept.`, "Delete program", () => update((x) => ({ ...x, programs: x.programs.filter((p) => p.id !== program.id) })))}><Trash2 size={18} />Delete program</button>}
         </div>
       )}
     </section>
@@ -307,14 +384,54 @@ export function LastWorkout({ data }) {
   );
 }
 
+export function NewProgram({ update, onClose }) {
+  const [name, setName] = useState("");
+  const [weeks, setWeeks] = useState(4);
+  const [picked, setPicked] = useState(["Monday", "Wednesday", "Friday"]);
+  const [error, setError] = useState("");
+  const create = () => {
+    if (!name.trim()) return setError("Give your program a name.");
+    if (!picked.length) return setError("Pick at least one day.");
+    const program = newProgram(name.trim(), weeks, picked);
+    update((d) => ({ ...d, programs: [...d.programs, program] }));
+    onClose();
+  };
+  return (
+    <Sheet title="New program" onClose={onClose}>
+      <input id="program-name" aria-label="Program name" className={field} placeholder="Program name" maxLength={60} value={name} onChange={(e) => { setName(e.target.value); setError(""); }} />
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold">Weeks</span>
+        <span className="flex items-center gap-3">
+          <button aria-label="Fewer weeks" className={secondary} onClick={() => setWeeks(Math.max(1, weeks - 1))}>−</button>
+          <b className="text-xl tabular-nums w-8 text-center">{weeks}</b>
+          <button aria-label="More weeks" className={secondary} onClick={() => setWeeks(Math.min(MAX_WEEKS, weeks + 1))}>+</button>
+        </span>
+      </div>
+      <div className="font-semibold">Training days</div>
+      <div className="grid grid-cols-4 gap-2">
+        {WEEKDAYS.map((d) => {
+          const on = picked.includes(d);
+          return (
+            <button key={d} aria-label={d} aria-pressed={on} className={`h-12 rounded-lg font-semibold ${on ? "bg-orange-600 text-black" : "bg-neutral-800 text-white"}`}
+              onClick={() => setPicked(on ? picked.filter((x) => x !== d) : [...picked, d])}>{d.slice(0, 3)}</button>
+          );
+        })}
+      </div>
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+      <button className={`${primary} w-full`} onClick={create}>Create program</button>
+    </Sheet>
+  );
+}
+
 export function StartScreen({ data, update, exercises, addExercise, confirm }) {
+  const [creating, setCreating] = useState(false);
   const begin = (template) => {
     unlockAudio();
     const entries = (template?.entries || []).map((te) => {
       const ex = exercises.find((e) => e.id === te.exId);
       if (!ex) return null;
       const sets = te.sets.map((s) => blankSet(s.type, s));
-      return { ...newEntry(ex, sets), rest: te.rest };
+      return { ...newEntry(ex, sets), rest: te.rest, ss: te.ss || null };
     }).filter(Boolean);
     update((d) => ({ ...d, active: { ref: template?.ref || null, name: template?.name || "Workout", start: Date.now(), restEnd: null, restTotal: null, entries } }));
   };
@@ -328,7 +445,9 @@ export function StartScreen({ data, update, exercises, addExercise, confirm }) {
         <Stat label="Volume, last 7 days" value={fmtVolume(recent.reduce((a, w) => a + workoutVolume(w), 0), data.settings.unit)} />
       </div>
       <button className={`${primary} w-full h-16 text-lg`} onClick={() => begin(null)}><Play size={22} />Start empty workout</button>
-      <ProgramCard data={data} update={update} begin={begin} exercises={exercises} addExercise={addExercise} confirm={confirm} />
+      {[PROGRAM, ...data.programs].map((p) => <ProgramCard key={p.id} program={p} data={data} update={update} begin={begin} exercises={exercises} addExercise={addExercise} confirm={confirm} />)}
+      <button className={`${secondary} w-full`} onClick={() => setCreating(true)}><Plus size={18} />New program</button>
+      {creating && <NewProgram update={update} onClose={() => setCreating(false)} />}
       <LastWorkout data={data} />
       <h2 className="text-lg font-bold pt-2">Routines</h2>
       {!data.templates.length && <p className="text-neutral-400">No routines. Save one from any workout in History.</p>}
@@ -356,6 +475,14 @@ export function RestBar({ data, update }) {
   const [over, setOver] = useState(false);
   const set = useCallback((patch) => update((d) => (d.active ? { ...d, active: { ...d.active, ...patch } } : d)), [update]);
 
+  useKeepAlive(!!end && settings.notify && settings.keepAlive);
+  /* One long timeout: hidden pages slow down repeating timers much more than single ones. */
+  const [, wake] = useState(0);
+  useEffect(() => {
+    if (!end) return;
+    const id = setTimeout(() => wake((n) => n + 1), Math.max(0, end - Date.now()) + 20);
+    return () => clearTimeout(id);
+  }, [end]);
   useEffect(() => {
     if (!end) return;
     if (Date.now() < end) { setOver(false); return; }
@@ -363,9 +490,10 @@ export function RestBar({ data, update }) {
       if (settings.sound) beep();
       if (settings.vibrate) { try { navigator.vibrate?.([300, 150, 300, 150, 500]); } catch (e) { /* unsupported */ } }
       setOver(true);
+      if (settings.notify && document.visibilityState !== "visible") showRestNotification();
     }
     set({ restEnd: null });
-  }, [now, end, settings.sound, settings.vibrate, set]);
+  });
   useEffect(() => {
     if (!over) return;
     const id = setTimeout(() => setOver(false), 5000);

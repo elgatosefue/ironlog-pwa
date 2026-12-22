@@ -90,7 +90,7 @@ export function sanitize(raw) {
     entries: list(w.entries).map((e) => ({
       exId: text(e.exId, "unknown"),
       name: text(e.name, "Exercise"),
-      rest: restValue(e.rest),
+      rest: restValue(e.rest), ss: text(e.ss, null),
       sets: list(e.sets).filter((x) => num(x.reps)).map((x) => ({ type: cleanType(x.type), kg: num(x.kg), reps: num(x.reps), rpe: num(x.rpe) })),
     })),
   }));
@@ -99,7 +99,7 @@ export function sanitize(raw) {
     name: text(t.name, "Routine"),
     entries: list(t.entries).map((e) => ({
       exId: text(e.exId, "unknown"),
-      rest: restValue(e.rest),
+      rest: restValue(e.rest), ss: text(e.ss, null),
       sets: list(e.sets).map((x) => ({ type: cleanType(x.type), kg: num(x.kg), reps: num(x.reps) })),
     })),
   }));
@@ -108,14 +108,20 @@ export function sanitize(raw) {
     muscle: MUSCLES.includes(c.muscle) ? c.muscle : "Core",
     equipment: EQUIPMENT.includes(c.equipment) ? c.equipment : "Other",
   }));
+  const planEntries = (entries) => list(entries).map((e) => ({
+    exId: text(e.exId, "unknown"), rest: restValue(e.rest), ss: text(e.ss, null),
+    sets: list(e.sets).slice(0, 20).map((x) => ({ type: cleanType(x.type), kg: num(x.kg), reps: num(x.reps) })),
+  }));
   const programEdits = {};
   Object.entries(isObj(raw.programEdits) ? raw.programEdits : {}).forEach(([ref, entries]) => {
-    if (!/^main-2month:w[1-8]d[1-4]$/.test(ref)) return;
-    programEdits[ref] = list(entries).map((e) => ({
-      exId: text(e.exId, "unknown"), rest: restValue(e.rest),
-      sets: list(e.sets).slice(0, 20).map((x) => ({ type: cleanType(x.type), kg: num(x.kg), reps: num(x.reps) })),
-    }));
+    if (/^main-2month:w[1-8]d[1-4]$/.test(ref)) programEdits[ref] = planEntries(entries);
   });
+  const programs = list(raw.programs).map((p) => ({
+    id: text(p.id, uid()), name: text(p.name, "Program"), since: num(p.since) || 0,
+    days: list(p.days).slice(0, 7 * MAX_WEEKS).map((d) => ({
+      ref: text(d.ref, uid()), week: Math.min(MAX_WEEKS, Math.max(1, num(d.week) || 1)), name: text(d.name, "Day"), entries: planEntries(d.entries),
+    })),
+  }));
   let active = null;
   if (isObj(raw.active)) {
     active = {
@@ -125,7 +131,7 @@ export function sanitize(raw) {
       restEnd: num(raw.active.restEnd),
       restTotal: num(raw.active.restTotal),
       entries: list(raw.active.entries).map((e) => ({
-        key: text(e.key, uid()), exId: text(e.exId, "unknown"), name: text(e.name, "Exercise"), rest: restValue(e.rest),
+        key: text(e.key, uid()), exId: text(e.exId, "unknown"), name: text(e.name, "Exercise"), rest: restValue(e.rest), ss: text(e.ss, null), offset: num(e.offset) || 0,
         sets: list(e.sets).map((x) => ({
           id: text(x.id, uid()), type: cleanType(x.type), done: x.done === true,
           weight: String(x.weight ?? ""), reps: String(x.reps ?? ""), rpe: String(x.rpe ?? ""),
@@ -139,8 +145,13 @@ export function sanitize(raw) {
       unit: s.unit === "lbs" ? "lbs" : "kg",
       rest: restValue(s.rest) ?? DEFAULT_SETTINGS.rest,
       sound: s.sound !== false, vibrate: s.vibrate !== false, awake: s.awake !== false, programSince: num(s.programSince) || 0,
+      font: ["system", "opensans", "sourcesans", "lora"].includes(s.font) ? s.font : "system",
+      textSize: ["normal", "large", "xl"].includes(s.textSize) ? s.textSize : "normal",
+      notify: s.notify === true, keepAlive: s.keepAlive !== false,
+      bar: { kg: num(s.bar?.kg) ?? 20, lbs: num(s.bar?.lbs) ?? 45 },
+      platesOff: (Array.isArray(s.platesOff) ? s.platesOff : []).filter((x) => typeof x === "string").slice(0, 30),
     },
-    custom, programEdits, workouts, templates, active,
+    custom, programEdits, programs, workouts, templates, active,
   };
 }
 
@@ -157,4 +168,29 @@ export function toCSV(workouts, unit) {
         rows.push([new Date(w.start).toISOString(), w.name, Math.round((w.end - w.start) / 60000), e.name, i + 1,
           SET_TYPES[s.type].label, s.kg === null ? "" : toUnit(s.kg, unit), s.reps, s.rpe ?? "", toUnit(setVolume(s, e.exId), unit)]))));
   return rows.map((r) => r.map(cell).join(",")).join("\r\n");
+}
+
+/* A superset is a run of neighbouring entries that share the same group id. */
+export function groupEntries(entries) {
+  const groups = [];
+  entries.forEach((e) => {
+    const last = groups[groups.length - 1];
+    if (last && e.ss && last[0].ss === e.ss) last.push(e);
+    else groups.push([e]);
+  });
+  return groups;
+}
+
+export const MAX_WEEKS = 16;
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+/* An empty program: every chosen weekday, repeated for each week. */
+export function newProgram(name, weeks, weekdays) {
+  const id = "p-" + uid();
+  const picked = WEEKDAYS.filter((d) => weekdays.includes(d));
+  return {
+    id, name, since: 0,
+    days: Array.from({ length: weeks }, (_, w) => picked.map((day, d) => ({
+      ref: `${id}:w${w + 1}d${d + 1}`, week: w + 1, name: `Week ${w + 1} ${day}`, entries: [],
+    }))).flat(),
+  };
 }

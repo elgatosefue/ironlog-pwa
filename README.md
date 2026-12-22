@@ -22,4 +22,5 @@ Close the installed app completely and reopen it to get the new version.
 | src/platform.js | storage, file export, sound, back button |
 | src/workout.jsx | workout logger, rest timer, program card |
 | src/editor.jsx, progress.jsx | program editor, progress tab |
+| src/plates.jsx, fonts/ | plate calculator, bundled fonts |
 | src/exercises.jsx, history.jsx, settings.jsx | the other tabs |

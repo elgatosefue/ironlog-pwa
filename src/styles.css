@@ -4,8 +4,16 @@
 html, body, #root { height: 100%; margin: 0; }
 body { background: #000; color: #fff; overscroll-behavior: none; }
 .app-shell { height: 100%; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.set-grid { display: grid; grid-template-columns: 2.25rem minmax(0,1fr) 4.25rem 3.25rem 2.75rem 3rem; gap: .25rem; align-items: center; }
+.set-grid { display: grid; grid-template-columns: 36px minmax(0,1fr) 68px 52px 44px 48px; gap: .25rem; align-items: center; }
 .sticky-head { position: sticky; top: 0; z-index: 10; }
 
 /* dark orange accent */
 @theme { --color-orange-600: #e67300; }
+
+/* selectable fonts */
+@font-face { font-family: "IronOpen"; src: url("fonts/opensans.woff") format("woff"); font-weight: 200 900; font-display: swap; }
+html[data-font="opensans"] { font-family: "IronOpen", sans-serif; }
+@font-face { font-family: "IronSource"; src: url("fonts/sourcesans.woff") format("woff"); font-weight: 200 900; font-display: swap; }
+html[data-font="sourcesans"] { font-family: "IronSource", sans-serif; }
+@font-face { font-family: "IronLora"; src: url("fonts/lora.woff") format("woff"); font-weight: 200 900; font-display: swap; }
+html[data-font="lora"] { font-family: "IronLora", serif; }

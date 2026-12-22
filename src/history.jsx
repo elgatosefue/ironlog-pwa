@@ -49,7 +49,7 @@ export function HistoryTab({ data, update, confirm, toast }) {
     const t = {
       id: uid(),
       name: naming.name.trim() || naming.workout.name,
-      entries: naming.workout.entries.map((e) => ({ exId: e.exId, rest: e.rest ?? null, sets: e.sets.map((s) => ({ type: s.type, kg: s.kg, reps: s.reps })) })),
+      entries: naming.workout.entries.map((e) => ({ exId: e.exId, rest: e.rest ?? null, ss: e.ss ?? null, sets: e.sets.map((s) => ({ type: s.type, kg: s.kg, reps: s.reps })) })),
     };
     update((d) => ({ ...d, templates: [...d.templates, t] }));
     setNaming(null);
@@ -72,7 +72,7 @@ export function HistoryTab({ data, update, confirm, toast }) {
             <div className="px-4 pb-4 space-y-3">
               {w.entries.map((e, i) => (
                 <div key={i}>
-                  <h3 className="font-semibold text-orange-600">{e.name}</h3>
+                  <h3 className="font-semibold text-orange-600">{e.name}{e.ss && <span className="text-neutral-400 font-normal"> · superset</span>}</h3>
                   <ul className="text-sm tabular-nums">
                     {e.sets.map((s, k) => (
                       <li key={k}>{k + 1}. {s.kg === null ? "BW" : fmtWeight(s.kg, unit)} × {s.reps}{s.rpe !== null && s.rpe !== undefined ? ` @ RPE ${s.rpe}` : ""}{s.type !== "normal" ? ` (${SET_TYPES[s.type].label})` : ""}</li>
