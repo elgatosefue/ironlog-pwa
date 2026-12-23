@@ -7,9 +7,9 @@ import { useBack } from "./platform.js";
 /* =========================================================
    4. SHARED UI
    ========================================================= */
-export const card = "rounded-xl bg-neutral-900 border border-neutral-800";
-export const field = "w-full h-12 rounded-lg bg-neutral-800 border border-neutral-700 px-3 text-base text-white placeholder-neutral-500 focus:outline-none focus:border-orange-600";
-export const btn = "h-12 px-4 rounded-lg font-semibold inline-flex items-center justify-center gap-2 active:opacity-70";
+export const card = "rounded-2xl bg-neutral-900";
+export const field = "w-full h-12 rounded-xl bg-neutral-800 border border-transparent px-4 text-base text-white placeholder-neutral-500 focus:outline-none focus:border-orange-600";
+export const btn = "h-12 px-4 rounded-full font-bold inline-flex items-center justify-center gap-2 active:opacity-70";
 export const primary = `${btn} bg-orange-600 text-black`;
 export const secondary = `${btn} bg-neutral-800 text-white`;
 
@@ -17,10 +17,11 @@ export function Sheet({ title, onClose, children }) {
   useBack(onClose);
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/70" onClick={onClose}>
-      <div role="dialog" aria-label={title} className="w-full max-w-md max-h-full flex flex-col rounded-t-2xl bg-neutral-900 border-t border-neutral-700" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between pl-4 pr-2 py-2 border-b border-neutral-800">
+      <div role="dialog" aria-label={title} className="w-full max-w-md max-h-full flex flex-col sheet rounded-t-3xl bg-neutral-900" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-neutral-600" />
+        <div className="flex items-center justify-between pl-5 pr-3 py-2">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button aria-label="Close" className="h-12 w-12 grid place-items-center text-neutral-300" onClick={onClose}><X size={22} /></button>
+          <button aria-label="Close" className="h-11 w-11 shrink-0 rounded-full bg-neutral-800 grid place-items-center text-neutral-200" onClick={onClose}><X size={22} /></button>
         </div>
         <div className="overflow-y-auto p-4 space-y-3 pb-8">{children}</div>
       </div>
@@ -88,11 +89,12 @@ export function ExerciseBrowser({ exercises, onPick, onCreate }) {
           </div>
         </div>
       )}
-      <ul className="divide-y divide-neutral-800">
+      <ul className="space-y-2">
         {shown.map((e) => (
           <li key={e.id}>
-            <button className="w-full flex items-center justify-between gap-3 py-3 text-left" onClick={() => onPick(e)}>
-              <span className="min-w-0"><span className="block font-semibold">{e.name}</span><span className="text-sm text-neutral-400">{e.muscle} · {e.equipment}</span></span>
+            <button className={`w-full flex items-center gap-3 p-3 text-left rounded-2xl ${"bg-neutral-800/60"}`} onClick={() => onPick(e)}>
+              <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full bg-neutral-800 text-orange-600 grid place-items-center font-black">{e.muscle[0]}</span>
+              <span className="flex-1 min-w-0"><span className="block font-bold">{e.name}</span><span className="block text-sm text-neutral-400">{e.muscle} · {e.equipment}</span></span>
               <ChevronRight size={18} className="text-neutral-500 shrink-0" />
             </button>
           </li>
@@ -137,3 +139,24 @@ export function LineChart({ points, unit }) {
     </div>
   );
 }
+
+export function IconButton({ label, className = "", children, ...props }) {
+  return <button aria-label={label} className={`h-11 w-11 shrink-0 rounded-full bg-neutral-800 grid place-items-center text-neutral-200 ${className}`} {...props}>{children}</button>;
+}
+/* Two-column summary of a workout's exercises. */
+export function ExerciseGrid({ items }) {
+  return (
+    <span className="grid grid-cols-2 gap-x-3 gap-y-3">
+      {items.map((it, i) => (
+        <span key={i} className="block min-w-0">
+          <span className="block font-bold leading-snug break-words">{it.name}</span>
+          <span className="block text-sm text-neutral-400 tabular-nums">{it.detail}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+export const planDetail = (sets) => {
+  const n = `${sets.length} ${sets.length === 1 ? "set" : "sets"}`;
+  return sets.length && sets[0].reps !== null ? `${sets.reduce((a, s) => a + (s.reps || 0), 0)} reps in ${n}` : n;
+};

@@ -75,11 +75,11 @@ export default function App() {
 
       {message && <div role="status" className="mx-4 mb-2 p-3 rounded-lg bg-white text-black font-semibold text-center">{message}</div>}
       <RestBar data={data} update={update} />
-      <nav className="grid grid-cols-5 border-t border-neutral-800 bg-neutral-900">
+      <nav className="grid grid-cols-5 bg-neutral-900 rounded-t-3xl px-1">
         {TABS.map(([name, Icon]) => (
           <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setDetail(null); }}
-            className={`h-16 flex flex-col items-center justify-center gap-1 text-xs font-semibold ${tab === name ? "text-orange-600" : "text-neutral-400"}`}>
-            <Icon size={22} />{name}
+            className={`h-16 flex flex-col items-center justify-center gap-1 text-xs font-bold ${tab === name ? "text-orange-600" : "text-neutral-500"}`}>
+            <span className={`h-7 w-12 rounded-full grid place-items-center ${tab === name ? "bg-orange-600/20" : ""}`}><Icon size={21} /></span>{name}
           </button>
         ))}
       </nav>

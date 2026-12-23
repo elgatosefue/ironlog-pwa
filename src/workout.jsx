@@ -1,18 +1,18 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Plus, Check, Trash2, Play, Timer, ArrowUp, ArrowDown, ArrowUpDown, Link } from "lucide-react";
+import { Plus, Minus, X, Repeat, Pencil, CalendarDays, Check, Trash2, Play, Timer, ArrowUp, ArrowDown, ArrowUpDown, Link } from "lucide-react";
 import { SET_TYPES } from "./constants.js";
 import { PROGRAM } from "./program.js";
 import { DayEditor, programDays } from "./editor.jsx";
 import { uid, num, toUnit, toKg, fmtWeight, fmtVolume, fmtClock, fmtDate, isAssisted, setVolume, workoutVolume, sessionsFor, records, matchPrevious, blankSet, newEntry, groupEntries, newProgram, MAX_WEEKS, WEEKDAYS } from "./lib.js";
 import { unlockAudio, beep, useWakeLock, useNow, useKeepAlive, showRestNotification } from "./platform.js";
-import { card, field, btn, primary, secondary, Sheet, Stat, ExerciseBrowser } from "./ui.jsx";
+import { card, field, btn, primary, secondary, Sheet, IconButton, ExerciseGrid, planDetail, ExerciseBrowser } from "./ui.jsx";
 
 /* =========================================================
    5. WORKOUT TAB
    ========================================================= */
 export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMenu, onCopy }) {
-  const input = "h-12 w-full min-w-0 rounded-lg border text-center text-base font-bold tabular-nums focus:outline-none focus:border-orange-600 " +
-    (set.done ? "bg-orange-950 border-orange-700" : "bg-neutral-800 border-neutral-700");
+  const input = "h-12 w-full min-w-0 rounded-xl border text-center text-base font-bold tabular-nums focus:outline-none focus:border-orange-600 " +
+    (set.done ? "bg-transparent border-transparent" : "bg-neutral-800 border-transparent");
   const hintKg = prev?.kg ?? set.tKg;
   const hintReps = set.tReps ?? prev?.reps;
   const clean = (v, decimals) => (decimals ? v.replace(",", ".").replace(/[^\d.]/g, "") : v.replace(/\D/g, "")).slice(0, 7);
@@ -22,8 +22,8 @@ export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMe
     onChange: (e) => onChange({ [key]: clean(e.target.value, decimals) }),
   });
   return (
-    <div className="set-grid">
-      <button aria-label={`Set ${index + 1} options`} onClick={onMenu} className={`h-12 rounded-lg text-sm font-bold ${SET_TYPES[set.type].cls}`}>{label}</button>
+    <div className={`set-grid rounded-xl ${set.done ? "bg-orange-600/15" : ""}`}>
+      <button aria-label={`Set ${index + 1} options`} onClick={onMenu} className={`h-9 w-9 rounded-full text-sm font-bold ${SET_TYPES[set.type].cls}`}>{label}</button>
       <button aria-label="Use previous values" disabled={!prev} onClick={onCopy} className="h-12 min-w-0 text-xs leading-tight text-neutral-400 tabular-nums">
         {prev ? <>{prev.kg === null ? "BW" : toUnit(prev.kg, unit)}<br />× {prev.reps}</> : "–"}
       </button>
@@ -31,12 +31,14 @@ export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMe
       <input id={`r-${set.id}`} aria-label="Reps" className={input} placeholder={hintReps ?? ""} {...bind("reps", false)} />
       <input id={`p-${set.id}`} aria-label="RPE, optional" className={input} {...bind("rpe", true)} />
       <button aria-label={set.done ? "Mark set not done" : "Mark set done"} aria-pressed={set.done} onClick={onToggle}
-        className={`h-12 rounded-lg grid place-items-center ${set.done ? "bg-orange-600 text-black" : "bg-neutral-800 text-neutral-500 border border-neutral-600"}`}>
+        className={`h-11 w-11 justify-self-center rounded-full grid place-items-center ${set.done ? "bg-orange-600 text-black" : "bg-neutral-800 text-neutral-500"}`}>
         <Check size={24} strokeWidth={3} />
       </button>
     </div>
   );
 }
+
+const tile = "flex-1 min-w-0 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-xs font-semibold text-neutral-300 bg-neutral-800/60";
 
 export function ActiveWorkout({ data, update, exercises, addExercise, toast, confirm, onFinished }) {
   const { active, settings, workouts } = data;
@@ -161,16 +163,16 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
 
   return (
     <div className="space-y-3">
-      <div className="sticky-head -mx-4 px-4 py-2 bg-black border-b border-neutral-800">
-        <div className="flex items-center gap-2">
-          <input id="workout-name" aria-label="Workout name" className="flex-1 min-w-0 bg-transparent text-xl font-bold focus:outline-none" value={active.name} onChange={(e) => edit((a) => ({ ...a, name: e.target.value }))} />
-          <button className={secondary} onClick={quit}>Quit</button>
-          <button className={primary} onClick={finish}>Finish</button>
+      <div className="sticky-head -mx-4 px-4 pt-3 pb-2 bg-black">
+        <div className="flex items-center gap-3">
+          <IconButton label="Quit" onClick={quit}><X size={22} /></IconButton>
+          <input id="workout-name" aria-label="Workout name" className="flex-1 min-w-0 bg-transparent text-base font-bold text-ellipsis focus:outline-none" value={active.name} onChange={(e) => edit((a) => ({ ...a, name: e.target.value }))} />
+          <button className={`${primary} h-11 px-5`} onClick={finish}>Finish</button>
         </div>
-        <div className="flex gap-4 text-sm text-neutral-400 tabular-nums">
-          <span>Time <b className="text-white">{fmtClock((now - active.start) / 1000)}</b></span>
-          <span>Volume <b className="text-white">{fmtVolume(volume, unit)}</b></span>
-          <span>Sets <b className="text-white">{doneSets.length}</b></span>
+        <div className="grid grid-cols-3 text-center mt-3 rounded-2xl bg-neutral-900 py-2 tabular-nums">
+          {[["Time", fmtClock((now - active.start) / 1000)], ["Volume", fmtVolume(volume, unit)], ["Sets", doneSets.length]].map(([label, value]) => (
+            <div key={label} className="min-w-0"><div className="text-lg font-black leading-tight truncate">{value}</div><div className="text-xs text-neutral-400">{label}</div></div>
+          ))}
         </div>
       </div>
 
@@ -179,7 +181,7 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
       {active.entries.length > 1 && <button className={`${secondary} w-full`} onClick={() => setOrdering(true)}><ArrowUpDown size={18} />Reorder exercises</button>}
 
       {groupEntries(active.entries).map((group, gi, groups) => (
-        <div key={group[0].key} data-group={group.length} className={group.length > 1 ? "rounded-xl border-2 border-orange-600 p-1 space-y-1" : ""}>
+        <div key={group[0].key} data-group={group.length} className={group.length > 1 ? "rounded-3xl border border-orange-600 p-1 space-y-1" : ""}>
           {group.length > 1 && (
             <div className="flex items-center justify-between pl-2">
               <span className="font-bold text-orange-600">Superset</span>
@@ -193,10 +195,10 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
         return (
           <section key={entry.key} className={`${card} p-2 space-y-2`}>
             <div className="flex items-center gap-2">
-              <h3 className="flex-1 min-w-0 font-bold text-orange-600">{entry.name}</h3>
+              <h3 className="flex-1 min-w-0 pl-1 text-lg font-bold leading-snug">{entry.name}</h3>
               <label className="flex items-center text-neutral-400">
                 <Timer size={16} />
-                <select id={`rest-${entry.key}`} aria-label={`Rest time for ${entry.name}`} className="h-11 bg-neutral-900 text-sm" value={entry.rest ?? ""}
+                <select id={`rest-${entry.key}`} aria-label={`Rest time for ${entry.name}`} className="h-9 rounded-full bg-neutral-800 px-2 text-sm ml-1" value={entry.rest ?? ""}
                   onChange={(e) => editEntry(entry.key, (x) => ({ ...x, rest: e.target.value === "" ? null : Number(e.target.value) }))}>
                   <option value="">Default</option>
                   <option value="0">Off</option>
@@ -223,24 +225,24 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
                   onMenu={() => setMenu({ entry: entry.key, set: set.id })} />
               );
             })}
-            <div className="grid grid-cols-2 gap-2">
-              <button className={secondary} onClick={() => editEntry(entry.key, (e) => {
-              const last = e.sets[e.sets.length - 1];
-              return { ...e, sets: [...e.sets, { ...blankSet(last?.type === "warmup" ? "normal" : last?.type, { kg: last?.tKg, reps: last?.tReps }), weight: last?.weight || "" }] };
-            })}><Plus size={18} />Add set</button>
-              <button className={secondary} aria-label={`Remove set from ${entry.name}`} disabled={!entry.sets.length}
+            <div className="flex gap-1 pt-1">
+              <button className={tile} aria-label="Add set" onClick={() => editEntry(entry.key, (e) => {
+                const last = e.sets[e.sets.length - 1];
+                return { ...e, sets: [...e.sets, { ...blankSet(last?.type === "warmup" ? "normal" : last?.type, { kg: last?.tKg, reps: last?.tReps }), weight: last?.weight || "" }] };
+              })}><Plus size={20} />Add set</button>
+              <button className={tile} aria-label={`Remove set from ${entry.name}`} disabled={!entry.sets.length}
                 onClick={() => {
                   const last = [...entry.sets].reverse().find((s) => !s.done);
                   const target = last || entry.sets[entry.sets.length - 1];
                   const drop = () => editEntry(entry.key, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== target.id) }));
                   if (target.done) confirm("That set is ticked. Remove it anyway?", "Remove set", drop);
                   else drop();
-                }}><Trash2 size={18} />Remove set</button>
+                }}><Minus size={20} />Remove set</button>
+              <button className={tile} aria-label={`Swap ${entry.name}`} onClick={() => setSwapping(entry.key)}><Repeat size={20} />Swap</button>
+              {ei === group.length - 1 && gi < groups.length - 1 && (
+                <button className={tile} aria-label={`Superset ${entry.name} with next`} onClick={() => linkNext(entry.key)}><Link size={20} />Superset</button>
+              )}
             </div>
-            {ei === group.length - 1 && gi < groups.length - 1 && (
-              <button className={`${btn} w-full bg-neutral-800 text-white`} aria-label={`Superset ${entry.name} with next`} onClick={() => linkNext(entry.key)}><Link size={18} />Superset with next</button>
-            )}
-            <button className={`${btn} w-full bg-neutral-800 text-white`} aria-label={`Swap ${entry.name}`} onClick={() => setSwapping(entry.key)}>Swap exercise</button>
           </section>
         );
       })}
@@ -248,10 +250,11 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
       ))}
 
       <button className={`${primary} w-full`} onClick={() => setPicking(true)}><Plus size={18} />Add exercise</button>
-      <section className={`${card} p-2 space-y-2`} aria-label="Rest timer">
-        <button className={`${secondary} w-full`} onClick={() => startTimer(settings.rest || 90)}><Timer size={18} />Start timer {fmtClock(settings.rest || 90)}</button>
-        <div className="grid grid-cols-4 gap-2">
-          {[60, 120, 180, 300].map((s) => <button key={s} aria-label={`Start ${fmtClock(s)} timer`} className={`${secondary} tabular-nums`} onClick={() => startTimer(s)}>{fmtClock(s)}</button>)}
+      <section className={`${card} p-3 space-y-2`} aria-label="Rest timer">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-400"><Timer size={16} />Rest timer</h2>
+        <div className="grid grid-cols-5 gap-1">
+          <button aria-label={`Start timer ${fmtClock(settings.rest || 90)}`} className="h-12 rounded-full bg-orange-600 text-black grid place-items-center" onClick={() => startTimer(settings.rest || 90)}><Play size={18} /></button>
+          {[60, 120, 180, 300].map((s) => <button key={s} aria-label={`Start ${fmtClock(s)} timer`} className="h-12 rounded-full bg-neutral-800 font-bold tabular-nums" onClick={() => startTimer(s)}>{fmtClock(s)}</button>)}
         </div>
       </section>
       <button className={`${btn} w-full text-red-400`} onClick={quit}>Quit workout</button>
@@ -315,42 +318,58 @@ export function ProgramCard({ program, data, update, begin, exercises, addExerci
   const shownWeek = week ?? next?.week ?? 1;
   const [open, setOpen] = useState(false);
   const exName = (id) => exercises.find((x) => x.id === id)?.name;
+  const items = (d) => d.entries.map((e) => ({ name: exName(e.exId) || "Deleted exercise", detail: planDetail(e.sets) }));
+  const pill = "h-11 rounded-full bg-neutral-800 text-sm font-bold inline-flex items-center justify-center gap-2";
   return (
-    <section className={`${card} p-3 space-y-3`}>
-      <div>
-        <h2 className="text-lg font-bold">{program.name}</h2>
-        <p className="text-sm text-neutral-400">{finished} of {days.length} workouts done</p>
-        <div className="h-2 mt-2 rounded-full bg-neutral-800 overflow-hidden"><div className="h-full bg-orange-600" style={{ width: `${(finished / days.length) * 100}%` }} /></div>
+    <section className="space-y-3">
+      <div className="px-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="min-w-0 text-xl font-black">{program.name}</h2>
+          <p className="shrink-0 text-xs text-neutral-400 tabular-nums">{finished} of {days.length} workouts done</p>
+        </div>
+        <div className="h-1 mt-2 rounded-full bg-neutral-800 overflow-hidden"><div className="h-full rounded-full bg-orange-600" style={{ width: `${(finished / days.length) * 100}%` }} /></div>
       </div>
-      {!next && <p className="font-semibold text-orange-600">Program complete.</p>}
-      {next && (next.entries.length
-        ? <button className={`${primary} w-full`} onClick={() => begin(next)}><Play size={18} />Start {next.name}</button>
-        : <button className={`${primary} w-full`} onClick={() => setEditing(next.ref)}><Plus size={18} />Add exercises to {next.name}</button>)}
-      {next && next.entries.length > 0 && <button className={`${secondary} w-full`} onClick={() => setEditing(next.ref)}>Edit {next.name}</button>}
+      <div className={`${card} p-4 space-y-4`}>
+        {!next && <p className="font-bold text-orange-600">Program complete.</p>}
+        {next && (
+          <>
+            <div><div className="text-xs font-bold text-orange-600">Up next</div><h3 className="text-lg font-bold">{next.name}</h3></div>
+            {next.entries.length
+              ? <button aria-label={`Start ${next.name}`} className={`${primary} w-full`} onClick={() => begin(next)}><Play size={18} />Start workout</button>
+              : <button aria-label={`Add exercises to ${next.name}`} className={`${primary} w-full`} onClick={() => setEditing(next.ref)}><Plus size={18} />Add exercises</button>}
+            {next.entries.length ? <ExerciseGrid items={items(next)} /> : <p className="text-sm text-neutral-400">No exercises yet.</p>}
+          </>
+        )}
+        <div className="flex gap-2">
+          {next && next.entries.length > 0 && <button aria-label={`Edit ${next.name}`} className={`${pill} flex-1`} onClick={() => setEditing(next.ref)}><Pencil size={16} />Edit</button>}
+          <button aria-label={open ? "Hide all weeks" : "Show all weeks"} aria-expanded={open} className={`${pill} flex-1`} onClick={() => setOpen(!open)}><CalendarDays size={16} />{open ? "Hide weeks" : "All weeks"}</button>
+        </div>
+      </div>
       {editing && <DayEditor program={program} dayRef={editing} data={data} update={update} exercises={exercises} addExercise={addExercise} confirm={confirm} onClose={() => setEditing(null)} />}
-      <button className={`${secondary} w-full`} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide all weeks" : "Show all weeks"}</button>
       {open && (
-        <div className="space-y-2">
-          <div className="grid grid-cols-4 gap-2">
+        <div className="space-y-3">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto -mx-4 px-4">
             {weeks.map((n) => (
-              <button key={n} aria-pressed={shownWeek === n} onClick={() => setWeek(n)}
-                className={`h-11 rounded-lg font-semibold ${shownWeek === n ? "bg-orange-600 text-black" : "bg-neutral-800"}`}>Wk {n}</button>
+              <button key={n} aria-label={`Wk ${n}`} aria-pressed={shownWeek === n} onClick={() => setWeek(n)}
+                className={`h-11 shrink-0 px-5 rounded-full text-sm font-bold ${shownWeek === n ? "bg-orange-600 text-black" : "bg-neutral-800"}`}>Week {n}</button>
             ))}
           </div>
           {days.filter((d) => d.week === shownWeek).map((d) => (
-            <div key={d.ref} data-day={d.ref} className="rounded-lg bg-neutral-800 p-3">
-              <span className="flex items-center justify-between gap-2 font-bold">{d.name}{done.has(d.ref) && <Check size={20} className="text-orange-600 shrink-0" aria-label="Done" />}</span>
-              {!d.entries.length && <span className="block text-sm text-neutral-400">No exercises yet.</span>}
-              {d.entries.map((e, i) => (
-                <span key={i} className="flex justify-between gap-3 text-sm text-neutral-300">
-                  <span className="min-w-0">{exName(e.exId)}</span>
-                  <span className="shrink-0 tabular-nums">{e.sets[0].reps === null ? `${e.sets.length} set` : `${e.sets.reduce((a, s) => a + s.reps, 0)} reps / ${e.sets.length}`}</span>
+            <div key={d.ref} data-day={d.ref} className="space-y-2">
+              <div className="flex items-center justify-between gap-3 px-1">
+                <h3 className="min-w-0 font-bold">{d.name}</h3>
+                <span className="shrink-0 flex items-center gap-1 text-neutral-400 font-bold tabular-nums">
+                  {done.has(d.ref) && <Check size={20} strokeWidth={3} className="text-orange-600" aria-label="Done" />}
+                  × {d.entries.reduce((a, e) => a + e.sets.length, 0)}
                 </span>
-              ))}
-              <span className="grid grid-cols-2 gap-2 pt-3">
-                <button className={`${btn} bg-neutral-900 text-white`} aria-label={`Edit ${d.name}`} onClick={() => setEditing(d.ref)}>Edit</button>
-                <button className={primary} disabled={!d.entries.length} aria-label={`Do ${d.name}`} onClick={() => begin(d)}>Start</button>
-              </span>
+              </div>
+              <div className={`${card} p-4 space-y-4`}>
+                {d.entries.length ? <ExerciseGrid items={items(d)} /> : <p className="text-sm text-neutral-400">No exercises yet.</p>}
+                <div className="flex justify-end gap-2">
+                  <IconButton label={`Edit ${d.name}`} onClick={() => setEditing(d.ref)}><Pencil size={18} /></IconButton>
+                  <button className={`${primary} h-11 px-6`} disabled={!d.entries.length} aria-label={`Do ${d.name}`} onClick={() => begin(d)}><Play size={16} />Start</button>
+                </div>
+              </div>
             </div>
           ))}
           {finished > 0 && <button className={`${btn} w-full text-neutral-400`} onClick={() => confirm("Start the program again from week 1? Your history is kept.", "Restart", () => update((x) => (custom
@@ -439,12 +458,15 @@ export function StartScreen({ data, update, exercises, addExercise, confirm }) {
   const recent = data.workouts.filter((w) => w.start >= weekAgo);
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-black tracking-tight pt-4">IronLog</h1>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Workouts, last 7 days" value={recent.length} />
-        <Stat label="Volume, last 7 days" value={fmtVolume(recent.reduce((a, w) => a + workoutVolume(w), 0), data.settings.unit)} />
+      <header className="pt-5 px-1">
+        <p className="text-sm font-semibold text-neutral-400">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+        <h1 className="text-3xl font-black tracking-tight">IronLog</h1>
+      </header>
+      <div className={`${card} grid grid-cols-2 divide-x divide-neutral-800 py-3 text-center tabular-nums`}>
+        <div><div className="text-2xl font-black">{recent.length}</div><div className="text-xs text-neutral-400">Workouts, last 7 days</div></div>
+        <div className="min-w-0"><div className="text-2xl font-black truncate">{fmtVolume(recent.reduce((a, w) => a + workoutVolume(w), 0), data.settings.unit)}</div><div className="text-xs text-neutral-400">Volume, last 7 days</div></div>
       </div>
-      <button className={`${primary} w-full h-16 text-lg`} onClick={() => begin(null)}><Play size={22} />Start empty workout</button>
+      <button className={`${primary} w-full h-14 text-lg`} onClick={() => begin(null)}><Plus size={22} />Start empty workout</button>
       {[PROGRAM, ...data.programs].map((p) => <ProgramCard key={p.id} program={p} data={data} update={update} begin={begin} exercises={exercises} addExercise={addExercise} confirm={confirm} />)}
       <button className={`${secondary} w-full`} onClick={() => setCreating(true)}><Plus size={18} />New program</button>
       {creating && <NewProgram update={update} onClose={() => setCreating(false)} />}

@@ -6,9 +6,26 @@ body { background: #000; color: #fff; overscroll-behavior: none; }
 .app-shell { height: 100%; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .set-grid { display: grid; grid-template-columns: 36px minmax(0,1fr) 68px 52px 44px 48px; gap: .25rem; align-items: center; }
 .sticky-head { position: sticky; top: 0; z-index: 10; }
+button { -webkit-tap-highlight-color: transparent; transition: transform .1s, background-color .15s; }
+button:active:not(:disabled) { transform: scale(.96); }
+button:disabled { opacity: .4; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.sheet { animation: rise .2s ease-out; }
+@keyframes rise { from { transform: translateY(24px); opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } button { transition: none; } }
 
 /* dark orange accent */
-@theme { --color-orange-600: #e67300; }
+@theme {
+  --color-orange-600: #e67300;
+  --color-neutral-200: #dfe3ec;
+  --color-neutral-300: #c3c9d8;
+  --color-neutral-400: #969fb5;
+  --color-neutral-500: #717a91;
+  --color-neutral-600: #444d66;
+  --color-neutral-700: #31384c;
+  --color-neutral-800: #232838;
+  --color-neutral-900: #161a25;
+}
 
 /* selectable fonts */
 @font-face { font-family: "IronOpen"; src: url("fonts/opensans.woff") format("woff"); font-weight: 200 900; font-display: swap; }

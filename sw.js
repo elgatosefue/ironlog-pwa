@@ -1,5 +1,5 @@
 /* IronLog service worker: cache the whole app, then serve it from the cache. */
-const VERSION = "35a4cb4f7f"; // the build script replaces this whenever a file changes
+const VERSION = "7928a580e8"; // the build script replaces this whenever a file changes
 const CACHE = "ironlog-" + VERSION;
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.json",

@@ -62,7 +62,7 @@ export function SettingsTab({ data, update, confirm, toast }) {
   return (
     <div className="space-y-3">
       <h1 className="text-2xl font-black pt-4">Settings</h1>
-      <p className="text-sm text-neutral-400">IronLog version 5</p>
+      <p className="text-sm text-neutral-400">IronLog version 6</p>
       <PlateCalculator settings={s} change={change} />
       <section className={`${card} p-4 space-y-3`}>
         <h2 className="font-bold">Font</h2>
