@@ -11,7 +11,7 @@ import { card, field, btn, primary, secondary, Sheet, IconButton, ExerciseGrid, 
    5. WORKOUT TAB
    ========================================================= */
 export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMenu, onCopy }) {
-  const input = "h-12 w-full min-w-0 rounded-xl border text-center text-base font-bold tabular-nums focus:outline-none focus:border-orange-600 " +
+  const input = "h-12 w-full min-w-0 rounded-xl border text-center text-base font-bold tabular-nums focus:outline-none focus:border-accent-text " +
     (set.done ? "bg-transparent border-transparent" : "bg-neutral-800 border-transparent");
   const hintKg = prev?.kg ?? set.tKg;
   const hintReps = set.tReps ?? prev?.reps;
@@ -22,7 +22,7 @@ export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMe
     onChange: (e) => onChange({ [key]: clean(e.target.value, decimals) }),
   });
   return (
-    <div className={`set-grid rounded-xl ${set.done ? "bg-orange-600/15" : ""}`}>
+    <div className={`set-grid rounded-xl ${set.done ? "bg-accent-text/15" : ""}`}>
       <button aria-label={`Set ${index + 1} options`} onClick={onMenu} className={`h-9 w-9 rounded-full text-sm font-bold ${SET_TYPES[set.type].cls}`}>{label}</button>
       <button aria-label="Use previous values" disabled={!prev} onClick={onCopy} className="h-12 min-w-0 text-xs leading-tight text-neutral-400 tabular-nums">
         {prev ? <>{prev.kg === null ? "BW" : toUnit(prev.kg, unit)}<br />× {prev.reps}</> : "–"}
@@ -31,7 +31,7 @@ export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMe
       <input id={`r-${set.id}`} aria-label="Reps" className={input} placeholder={hintReps ?? ""} {...bind("reps", false)} />
       <input id={`p-${set.id}`} aria-label="RPE, optional" className={input} {...bind("rpe", true)} />
       <button aria-label={set.done ? "Mark set not done" : "Mark set done"} aria-pressed={set.done} onClick={onToggle}
-        className={`h-11 w-11 justify-self-center rounded-full grid place-items-center ${set.done ? "bg-orange-600 text-black" : "bg-neutral-800 text-neutral-500"}`}>
+        className={`h-11 w-11 justify-self-center rounded-full grid place-items-center ${set.done ? "bg-accent text-on-accent" : "bg-neutral-800 text-neutral-500"}`}>
         <Check size={24} strokeWidth={3} />
       </button>
     </div>
@@ -181,10 +181,10 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
       {active.entries.length > 1 && <button className={`${secondary} w-full`} onClick={() => setOrdering(true)}><ArrowUpDown size={18} />Reorder exercises</button>}
 
       {groupEntries(active.entries).map((group, gi, groups) => (
-        <div key={group[0].key} data-group={group.length} className={group.length > 1 ? "rounded-3xl border border-orange-600 p-1 space-y-1" : ""}>
+        <div key={group[0].key} data-group={group.length} className={group.length > 1 ? "rounded-3xl border border-accent-text p-1 space-y-1" : ""}>
           {group.length > 1 && (
             <div className="flex items-center justify-between pl-2">
-              <span className="font-bold text-orange-600">Superset</span>
+              <span className="font-bold text-accent-text">Superset</span>
               <button className="h-11 px-3 text-sm text-neutral-300" onClick={() => unlink(group[0].ss)}>Split superset</button>
             </div>
           )}
@@ -253,7 +253,7 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
       <section className={`${card} p-3 space-y-2`} aria-label="Rest timer">
         <h2 className="flex items-center gap-2 text-sm font-bold text-neutral-400"><Timer size={16} />Rest timer</h2>
         <div className="grid grid-cols-5 gap-1">
-          <button aria-label={`Start timer ${fmtClock(settings.rest || 90)}`} className="h-12 rounded-full bg-orange-600 text-black grid place-items-center" onClick={() => startTimer(settings.rest || 90)}><Play size={18} /></button>
+          <button aria-label={`Start timer ${fmtClock(settings.rest || 90)}`} className="h-12 rounded-full bg-accent text-on-accent grid place-items-center" onClick={() => startTimer(settings.rest || 90)}><Play size={18} /></button>
           {[60, 120, 180, 300].map((s) => <button key={s} aria-label={`Start ${fmtClock(s)} timer`} className="h-12 rounded-full bg-neutral-800 font-bold tabular-nums" onClick={() => startTimer(s)}>{fmtClock(s)}</button>)}
         </div>
       </section>
@@ -283,7 +283,7 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
           {groupEntries(active.entries).map((g, i, all) => (
             <div key={g[0].key} data-order className={`${card} p-2 flex items-center gap-2`}>
               <span className="flex-1 min-w-0">
-                {g.length > 1 && <span className="block text-xs text-orange-600 font-bold">Superset</span>}
+                {g.length > 1 && <span className="block text-xs text-accent-text font-bold">Superset</span>}
                 {g.map((e) => <span key={e.key} className="block font-semibold">{e.name}</span>)}
               </span>
               <button aria-label={`Move ${g[0].name} up`} className={secondary} disabled={i === 0} onClick={() => moveGroup(i, -1)}><ArrowUp size={20} /></button>
@@ -309,6 +309,16 @@ export function ProgramCard({ program, data, update, begin, exercises, addExerci
   const custom = program.id !== PROGRAM.id;
   const [editing, setEditing] = useState(null);
   const days = custom ? program.days : programDays(data);
+  const title = custom ? program.name : data.settings.programName || program.name;
+  const [renaming, setRenaming] = useState(null);
+  const rename = () => {
+    const name = renaming.trim();
+    if (!name) return;
+    update((x) => (custom
+      ? { ...x, programs: x.programs.map((p) => (p.id === program.id ? { ...p, name } : p)) }
+      : { ...x, settings: { ...x.settings, programName: name } }));
+    setRenaming(null);
+  };
   const weeks = [...new Set(days.map((d) => d.week))];
   const since = custom ? program.since : data.settings.programSince;
   const done = new Set(data.workouts.filter((w) => w.ref && w.start >= since).map((w) => w.ref));
@@ -323,17 +333,20 @@ export function ProgramCard({ program, data, update, begin, exercises, addExerci
   return (
     <section className="space-y-3">
       <div className="px-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="min-w-0 text-xl font-black">{program.name}</h2>
-          <p className="shrink-0 text-xs text-neutral-400 tabular-nums">{finished} of {days.length} workouts done</p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl font-black break-words">{title}</h2>
+            <p className="text-xs text-neutral-400 tabular-nums">{finished} of {days.length} workouts done</p>
+          </div>
+          <IconButton aria-label={`Rename ${title}`} onClick={() => setRenaming(title)}><Pencil size={16} /></IconButton>
         </div>
-        <div className="h-1 mt-2 rounded-full bg-neutral-800 overflow-hidden"><div className="h-full rounded-full bg-orange-600" style={{ width: `${(finished / days.length) * 100}%` }} /></div>
+        <div className="h-1 mt-2 rounded-full bg-neutral-800 overflow-hidden"><div className="h-full rounded-full bg-accent" style={{ width: `${(finished / days.length) * 100}%` }} /></div>
       </div>
       <div className={`${card} p-4 space-y-4`}>
-        {!next && <p className="font-bold text-orange-600">Program complete.</p>}
+        {!next && <p className="font-bold text-accent-text">Program complete.</p>}
         {next && (
           <>
-            <div><div className="text-xs font-bold text-orange-600">Up next</div><h3 className="text-lg font-bold">{next.name}</h3></div>
+            <div><div className="text-xs font-bold text-accent-text">Up next</div><h3 className="text-lg font-bold">{next.name}</h3></div>
             {next.entries.length
               ? <button aria-label={`Start ${next.name}`} className={`${primary} w-full`} onClick={() => begin(next)}><Play size={18} />Start workout</button>
               : <button aria-label={`Add exercises to ${next.name}`} className={`${primary} w-full`} onClick={() => setEditing(next.ref)}><Plus size={18} />Add exercises</button>}
@@ -345,13 +358,19 @@ export function ProgramCard({ program, data, update, begin, exercises, addExerci
           <button aria-label={open ? "Hide all weeks" : "Show all weeks"} aria-expanded={open} className={`${pill} flex-1`} onClick={() => setOpen(!open)}><CalendarDays size={16} />{open ? "Hide weeks" : "All weeks"}</button>
         </div>
       </div>
+      {renaming !== null && (
+        <Sheet title="Rename program" onClose={() => setRenaming(null)}>
+          <input aria-label="New program name" className={field} maxLength={60} value={renaming} onChange={(e) => setRenaming(e.target.value)} onKeyDown={(e) => e.key === "Enter" && rename()} />
+          <button className={`${primary} w-full`} disabled={!renaming.trim()} onClick={rename}>Save name</button>
+        </Sheet>
+      )}
       {editing && <DayEditor program={program} dayRef={editing} data={data} update={update} exercises={exercises} addExercise={addExercise} confirm={confirm} onClose={() => setEditing(null)} />}
       {open && (
         <div className="space-y-3">
           <div className="no-scrollbar flex gap-2 overflow-x-auto -mx-4 px-4">
             {weeks.map((n) => (
               <button key={n} aria-label={`Wk ${n}`} aria-pressed={shownWeek === n} onClick={() => setWeek(n)}
-                className={`h-11 shrink-0 px-5 rounded-full text-sm font-bold ${shownWeek === n ? "bg-orange-600 text-black" : "bg-neutral-800"}`}>Week {n}</button>
+                className={`h-11 shrink-0 px-5 rounded-full text-sm font-bold ${shownWeek === n ? "bg-accent text-on-accent" : "bg-neutral-800"}`}>Week {n}</button>
             ))}
           </div>
           {days.filter((d) => d.week === shownWeek).map((d) => (
@@ -359,7 +378,7 @@ export function ProgramCard({ program, data, update, begin, exercises, addExerci
               <div className="flex items-center justify-between gap-3 px-1">
                 <h3 className="min-w-0 font-bold">{d.name}</h3>
                 <span className="shrink-0 flex items-center gap-1 text-neutral-400 font-bold tabular-nums">
-                  {done.has(d.ref) && <Check size={20} strokeWidth={3} className="text-orange-600" aria-label="Done" />}
+                  {done.has(d.ref) && <Check size={20} strokeWidth={3} className="text-accent-text" aria-label="Done" />}
                   × {d.entries.reduce((a, e) => a + e.sets.length, 0)}
                 </span>
               </div>
@@ -375,7 +394,7 @@ export function ProgramCard({ program, data, update, begin, exercises, addExerci
           {finished > 0 && <button className={`${btn} w-full text-neutral-400`} onClick={() => confirm("Start the program again from week 1? Your history is kept.", "Restart", () => update((x) => (custom
             ? { ...x, programs: x.programs.map((p) => (p.id === program.id ? { ...p, since: Date.now() } : p)) }
             : { ...x, settings: { ...x.settings, programSince: Date.now() } })))}>Restart program</button>}
-          {custom && <button className={`${btn} w-full text-red-400`} onClick={() => confirm(`Delete the program “${program.name}”? Your workout history is kept.`, "Delete program", () => update((x) => ({ ...x, programs: x.programs.filter((p) => p.id !== program.id) })))}><Trash2 size={18} />Delete program</button>}
+          {custom && <button className={`${btn} w-full text-red-400`} onClick={() => confirm(`Delete the program “${title}”? Your workout history is kept.`, "Delete program", () => update((x) => ({ ...x, programs: x.programs.filter((p) => p.id !== program.id) })))}><Trash2 size={18} />Delete program</button>}
         </div>
       )}
     </section>
@@ -390,7 +409,7 @@ export function LastWorkout({ data }) {
     <section className={`${card} p-3 space-y-2`}>
       <div>
         <h2 className="text-lg font-bold">Last workout</h2>
-        <p className="font-semibold text-orange-600">{last.name}</p>
+        <p className="font-semibold text-accent-text">{last.name}</p>
         <p className="text-sm text-neutral-400 tabular-nums">{fmtDate(last.start)} · {Math.max(1, Math.round((last.end - last.start) / 60000))} min · {fmtVolume(workoutVolume(last), unit)}</p>
       </div>
       {last.entries.map((e, i) => (
@@ -431,7 +450,7 @@ export function NewProgram({ update, onClose }) {
         {WEEKDAYS.map((d) => {
           const on = picked.includes(d);
           return (
-            <button key={d} aria-label={d} aria-pressed={on} className={`h-12 rounded-lg font-semibold ${on ? "bg-orange-600 text-black" : "bg-neutral-800 text-white"}`}
+            <button key={d} aria-label={d} aria-pressed={on} className={`h-12 rounded-lg font-semibold ${on ? "bg-accent text-on-accent" : "bg-neutral-800 text-white"}`}
               onClick={() => setPicked(on ? picked.filter((x) => x !== d) : [...picked, d])}>{d.slice(0, 3)}</button>
           );
         })}
@@ -523,12 +542,12 @@ export function RestBar({ data, update }) {
   }, [over]);
 
   if (!active || (!end && !over)) return null;
-  if (!end) return <button role="status" className="w-full h-16 bg-orange-600 text-black text-lg font-black" onClick={() => setOver(false)}>Rest over. Start your set.</button>;
+  if (!end) return <button role="status" className="w-full h-16 bg-accent text-on-accent text-lg font-black" onClick={() => setOver(false)}>Rest over. Start your set.</button>;
   const pct = Math.min(100, Math.max(0, (left / (active.restTotal || 1)) * 100));
   const shift = (s) => set({ restEnd: Math.max(Date.now(), end + s * 1000), restTotal: Math.max(active.restTotal + s, 1) });
   return (
     <div className="bg-neutral-800 border-t border-neutral-700">
-      <div className="h-1 bg-orange-600" style={{ width: `${pct}%` }} />
+      <div className="h-1 bg-accent" style={{ width: `${pct}%` }} />
       <div className="flex items-center gap-2 px-4 py-2">
         <div className="flex-1"><div className="text-xs text-neutral-400">Rest</div><div className="text-3xl font-black tabular-nums" role="timer">{fmtClock(Math.ceil(left))}</div></div>
         <button className={`${btn} bg-neutral-700`} onClick={() => shift(-15)}>−15s</button>

@@ -3,6 +3,13 @@ Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/ope
 © 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
 
+DM Sans, Montserrat, Roboto, Fira Sans and Bitter are also under the same license.
+DM Sans: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+Montserrat: Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+Roboto: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+Fira Sans: Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+Bitter: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

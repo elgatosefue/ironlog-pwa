@@ -28,7 +28,7 @@ export function Calendar({ workouts, selected, onSelect }) {
           const has = trained.has(k);
           return (
             <button key={k} disabled={!has} onClick={() => onSelect(selected === k ? null : k)}
-              className={`h-11 rounded-full ${selected === k ? "bg-white text-black font-bold" : has ? "bg-orange-600 text-black font-bold" : "text-neutral-400"}`}>{i + 1}</button>
+              className={`h-11 rounded-full ${selected === k ? "bg-white text-black font-bold" : has ? "bg-accent text-on-accent font-bold" : "text-neutral-400"}`}>{i + 1}</button>
           );
         })}
       </div>
@@ -66,7 +66,7 @@ export function HistoryTab({ data, update, confirm, toast }) {
           <button className="w-full text-left p-4 flex gap-4" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}>
             <span className="h-14 w-14 shrink-0 rounded-2xl bg-neutral-800 flex flex-col items-center justify-center leading-none">
               <span className="text-xl font-black">{new Date(w.start).getDate()}</span>
-              <span className="text-xs font-bold text-orange-600 mt-1">{new Date(w.start).toLocaleDateString(undefined, { month: "short" })}</span>
+              <span className="text-xs font-bold text-accent-text mt-1">{new Date(w.start).toLocaleDateString(undefined, { month: "short" })}</span>
             </span>
             <span className="flex-1 min-w-0">
               <span className="block font-bold">{w.name}</span>
@@ -78,7 +78,7 @@ export function HistoryTab({ data, update, confirm, toast }) {
             <div className="px-4 pb-4 space-y-3">
               {w.entries.map((e, i) => (
                 <div key={i}>
-                  <h3 className="font-semibold text-orange-600">{e.name}{e.ss && <span className="text-neutral-400 font-normal"> · superset</span>}</h3>
+                  <h3 className="font-semibold text-accent-text">{e.name}{e.ss && <span className="text-neutral-400 font-normal"> · superset</span>}</h3>
                   <ul className="text-sm tabular-nums">
                     {e.sets.map((s, k) => (
                       <li key={k}>{k + 1}. {s.kg === null ? "BW" : fmtWeight(s.kg, unit)} × {s.reps}{s.rpe !== null && s.rpe !== undefined ? ` @ RPE ${s.rpe}` : ""}{s.type !== "normal" ? ` (${SET_TYPES[s.type].label})` : ""}</li>

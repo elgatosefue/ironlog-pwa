@@ -9,7 +9,8 @@ import { card, field, btn, primary, secondary, Chips } from "./ui.jsx";
 /* =========================================================
    8. SETTINGS TAB
    ========================================================= */
-const FONTS = { system: "Phone default", opensans: "Open Sans", sourcesans: "Source Sans", lora: "Lora" };
+const FONTS = { system: "Phone default", opensans: "Open Sans", sourcesans: "Source Sans", lora: "Lora", dmsans: "DM Sans", montserrat: "Montserrat", roboto: "Roboto", firasans: "Fira Sans", bitter: "Bitter" };
+const ACCENTS = { blue: "Dark blue", teal: "Teal", green: "Green", purple: "Purple", orange: "Orange" };
 const SIZES = { normal: "Normal", large: "Large", xl: "Extra large" };
 
 export function SettingsTab({ data, update, confirm, toast }) {
@@ -56,16 +57,18 @@ export function SettingsTab({ data, update, confirm, toast }) {
   const toggle = (key, label, onClick) => (
     <button className="w-full flex items-center justify-between h-12" role="switch" aria-checked={s[key]} onClick={onClick || (() => change({ [key]: !s[key] }))}>
       <span>{label}</span>
-      <span className={`w-14 h-8 rounded-full p-1 flex ${s[key] ? "bg-orange-600 justify-end" : "bg-neutral-700 justify-start"}`}><span className="w-6 h-6 rounded-full bg-white" /></span>
+      <span className={`w-14 h-8 rounded-full p-1 flex ${s[key] ? "bg-accent justify-end" : "bg-neutral-700 justify-start"}`}><span className="w-6 h-6 rounded-full bg-white" /></span>
     </button>
   );
   return (
     <div className="space-y-3">
       <h1 className="text-2xl font-black pt-4">Settings</h1>
-      <p className="text-sm text-neutral-400">IronLog version 6</p>
+      <p className="text-sm text-neutral-400">IronLog version 7</p>
       <PlateCalculator settings={s} change={change} />
       <section className={`${card} p-4 space-y-3`}>
-        <h2 className="font-bold">Font</h2>
+        <h2 className="font-bold">Colour</h2>
+        <Chips options={Object.values(ACCENTS)} value={ACCENTS[s.accent]} onChange={(v) => change({ accent: Object.keys(ACCENTS).find((k) => ACCENTS[k] === v) })} />
+        <h2 className="font-bold pt-2">Font</h2>
         <Chips options={Object.values(FONTS)} value={FONTS[s.font]} onChange={(v) => change({ font: Object.keys(FONTS).find((k) => FONTS[k] === v) })} />
         <h2 className="font-bold pt-2">Text size</h2>
         <Chips options={Object.values(SIZES)} value={SIZES[s.textSize]} onChange={(v) => change({ textSize: Object.keys(SIZES).find((k) => SIZES[k] === v) })} />

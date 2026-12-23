@@ -45,7 +45,7 @@ export function ProgressTab({ data, onPick }) {
             <span className="block text-sm text-neutral-400 tabular-nums">{r.sessions > 1 ? `Started ${r.first}, now ${r.now} ${label(r)}` : `${r.now} ${label(r)}, first session`}</span>
             <span className="block text-xs text-neutral-500">{fmtDate(r.date)}</span>
           </span>
-          <span className={`shrink-0 font-black tabular-nums ${r.better > 0 ? "text-orange-600" : "text-neutral-400"}`}>
+          <span className={`shrink-0 font-black tabular-nums ${r.better > 0 ? "text-accent-text" : "text-neutral-400"}`}>
             {r.change === null ? "New" : r.change === 0 ? "Same" : `${r.change > 0 ? "▲ +" : "▼ "}${r.change}`}
           </span>
           <ChevronRight size={18} className="text-neutral-500 shrink-0" />

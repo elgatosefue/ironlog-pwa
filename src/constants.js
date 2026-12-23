@@ -77,5 +77,5 @@ export const STARTER_TEMPLATES = [
   starter("t-legs", "Leg day", ["barbell-back-squat", "romanian-deadlift", "leg-press", "standing-calf-raise"]),
 ];
 
-export const DEFAULT_SETTINGS = { unit: "kg", rest: 90, sound: true, vibrate: true, awake: true, programSince: 0, font: "system", textSize: "normal", notify: false, keepAlive: true, bar: { kg: 20, lbs: 45 }, platesOff: [] };
+export const DEFAULT_SETTINGS = { unit: "kg", rest: 90, sound: true, vibrate: true, awake: true, programSince: 0, font: "system", accent: "orange", programName: "", textSize: "normal", notify: false, keepAlive: true, bar: { kg: 20, lbs: 45 }, platesOff: [] };
 export const freshData = () => ({ settings: { ...DEFAULT_SETTINGS }, custom: [], programEdits: {}, programs: [], workouts: [], templates: STARTER_TEMPLATES, active: null });

@@ -14,9 +14,11 @@ button:disabled { opacity: .4; }
 @keyframes rise { from { transform: translateY(24px); opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } button { transition: none; } }
 
-/* dark orange accent */
+/* accent colour: --color-accent fills buttons, --color-on-accent sits on it, --color-accent-text is for text on black */
 @theme {
-  --color-orange-600: #e67300;
+  --color-accent: #e67300;
+  --color-on-accent: #000;
+  --color-accent-text: #e67300;
   --color-neutral-200: #dfe3ec;
   --color-neutral-300: #c3c9d8;
   --color-neutral-400: #969fb5;
@@ -27,6 +29,11 @@ button:disabled { opacity: .4; }
   --color-neutral-900: #161a25;
 }
 
+html[data-accent="blue"] { --color-accent: #1f4b8c; --color-on-accent: #fff; --color-accent-text: #86b6f7; }
+html[data-accent="teal"] { --color-accent: #12615a; --color-on-accent: #fff; --color-accent-text: #5fd0c2; }
+html[data-accent="green"] { --color-accent: #2c6638; --color-on-accent: #fff; --color-accent-text: #86d093; }
+html[data-accent="purple"] { --color-accent: #4c3b92; --color-on-accent: #fff; --color-accent-text: #b8a8f7; }
+
 /* selectable fonts */
 @font-face { font-family: "IronOpen"; src: url("fonts/opensans.woff") format("woff"); font-weight: 200 900; font-display: swap; }
 html[data-font="opensans"] { font-family: "IronOpen", sans-serif; }
@@ -34,3 +41,14 @@ html[data-font="opensans"] { font-family: "IronOpen", sans-serif; }
 html[data-font="sourcesans"] { font-family: "IronSource", sans-serif; }
 @font-face { font-family: "IronLora"; src: url("fonts/lora.woff") format("woff"); font-weight: 200 900; font-display: swap; }
 html[data-font="lora"] { font-family: "IronLora", serif; }
+@font-face { font-family: "IronDM"; src: url("fonts/dmsans.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+html[data-font="dmsans"] { font-family: "IronDM", sans-serif; }
+@font-face { font-family: "IronMont"; src: url("fonts/montserrat.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+html[data-font="montserrat"] { font-family: "IronMont", sans-serif; }
+@font-face { font-family: "IronRoboto"; src: url("fonts/roboto.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+html[data-font="roboto"] { font-family: "IronRoboto", sans-serif; }
+@font-face { font-family: "IronFira"; src: url("fonts/firasans.woff") format("woff"); font-weight: 100 500; font-display: swap; }
+@font-face { font-family: "IronFira"; src: url("fonts/firasansbold.woff") format("woff"); font-weight: 600 900; font-display: swap; }
+html[data-font="firasans"] { font-family: "IronFira", sans-serif; }
+@font-face { font-family: "IronBitter"; src: url("fonts/bitter.woff") format("woff"); font-weight: 400 900; font-display: swap; }
+html[data-font="bitter"] { font-family: "IronBitter", serif; }

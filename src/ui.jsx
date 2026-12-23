@@ -8,9 +8,9 @@ import { useBack } from "./platform.js";
    4. SHARED UI
    ========================================================= */
 export const card = "rounded-2xl bg-neutral-900";
-export const field = "w-full h-12 rounded-xl bg-neutral-800 border border-transparent px-4 text-base text-white placeholder-neutral-500 focus:outline-none focus:border-orange-600";
+export const field = "w-full h-12 rounded-xl bg-neutral-800 border border-transparent px-4 text-base text-white placeholder-neutral-500 focus:outline-none focus:border-accent-text";
 export const btn = "h-12 px-4 rounded-full font-bold inline-flex items-center justify-center gap-2 active:opacity-70";
-export const primary = `${btn} bg-orange-600 text-black`;
+export const primary = `${btn} bg-accent text-on-accent`;
 export const secondary = `${btn} bg-neutral-800 text-white`;
 
 export function Sheet({ title, onClose, children }) {
@@ -42,7 +42,7 @@ export function Chips({ options, value, onChange }) {
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button key={o} onClick={() => onChange(o)} aria-pressed={value === o}
-          className={`h-11 px-4 rounded-full text-sm font-semibold ${value === o ? "bg-orange-600 text-black" : "bg-neutral-800 text-neutral-200"}`}>{o}</button>
+          className={`h-11 px-4 rounded-full text-sm font-semibold ${value === o ? "bg-accent text-on-accent" : "bg-neutral-800 text-neutral-200"}`}>{o}</button>
       ))}
     </div>
   );
@@ -93,7 +93,7 @@ export function ExerciseBrowser({ exercises, onPick, onCreate }) {
         {shown.map((e) => (
           <li key={e.id}>
             <button className={`w-full flex items-center gap-3 p-3 text-left rounded-2xl ${"bg-neutral-800/60"}`} onClick={() => onPick(e)}>
-              <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full bg-neutral-800 text-orange-600 grid place-items-center font-black">{e.muscle[0]}</span>
+              <span aria-hidden="true" className="h-11 w-11 shrink-0 rounded-full bg-neutral-800 text-accent-text grid place-items-center font-black">{e.muscle[0]}</span>
               <span className="flex-1 min-w-0"><span className="block font-bold">{e.name}</span><span className="block text-sm text-neutral-400">{e.muscle} · {e.equipment}</span></span>
               <ChevronRight size={18} className="text-neutral-500 shrink-0" />
             </button>
@@ -126,11 +126,11 @@ export function LineChart({ points, unit }) {
             <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#a3a3a3">{round(v, 1)}</text>
           </g>
         ))}
-        <polyline fill="none" stroke="#e67300" strokeWidth="2.5" points={points.map((p, k) => `${x(k)},${y(p.v)}`).join(" ")} />
+        <polyline fill="none" stroke="var(--color-accent-text)" strokeWidth="2.5" points={points.map((p, k) => `${x(k)},${y(p.v)}`).join(" ")} />
         {points.map((p, k) => (
           <g key={k} onClick={() => setSel(k)}>
             <circle cx={x(k)} cy={y(p.v)} r="14" fill="transparent" />
-            <circle cx={x(k)} cy={y(p.v)} r={k === i ? 5.5 : 3.5} fill="#e67300" />
+            <circle cx={x(k)} cy={y(p.v)} r={k === i ? 5.5 : 3.5} fill="var(--color-accent-text)" />
           </g>
         ))}
         <text x={L} y={H - 6} fontSize="11" fill="#a3a3a3">{day(points[0].date)}</text>

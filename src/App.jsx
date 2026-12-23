@@ -36,11 +36,12 @@ export default function App() {
     catch (e) { setProblem("Could not save. Storage is full or blocked. Export a backup from Settings."); }
   }, [data]);
   useEffect(() => { navigator.storage?.persist?.().catch(() => {}); }, []);
-  const { font, textSize } = data.settings;
+  const { font, textSize, accent } = data.settings;
   useEffect(() => {
     document.documentElement.dataset.font = font;
+    document.documentElement.dataset.accent = accent;
     document.documentElement.style.fontSize = { large: "17.5px", xl: "19px" }[textSize] || "";
-  }, [font, textSize]);
+  }, [font, textSize, accent]);
   useEffect(() => {
     if (!message) return;
     const id = setTimeout(() => setMessage(""), 3000);
@@ -78,8 +79,8 @@ export default function App() {
       <nav className="grid grid-cols-5 bg-neutral-900 rounded-t-3xl px-1">
         {TABS.map(([name, Icon]) => (
           <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => { setTab(name); setDetail(null); }}
-            className={`h-16 flex flex-col items-center justify-center gap-1 text-xs font-bold ${tab === name ? "text-orange-600" : "text-neutral-500"}`}>
-            <span className={`h-7 w-12 rounded-full grid place-items-center ${tab === name ? "bg-orange-600/20" : ""}`}><Icon size={21} /></span>{name}
+            className={`h-16 flex flex-col items-center justify-center gap-1 text-xs font-bold ${tab === name ? "text-accent-text" : "text-neutral-500"}`}>
+            <span className={`h-7 w-12 rounded-full grid place-items-center ${tab === name ? "bg-accent-text/20" : ""}`}><Icon size={21} /></span>{name}
           </button>
         ))}
       </nav>
@@ -91,7 +92,7 @@ export default function App() {
             <Stat label="Sets" value={setCount(summary.workout)} />
             <Stat label={`Volume, ${data.settings.unit}`} value={Math.round(toUnit(workoutVolume(summary.workout), data.settings.unit)).toLocaleString()} />
           </div>
-          {summary.prs.map((p) => <p key={p} className="flex gap-2"><Trophy size={18} className="text-orange-600 shrink-0" />{p}</p>)}
+          {summary.prs.map((p) => <p key={p} className="flex gap-2"><Trophy size={18} className="text-accent-text shrink-0" />{p}</p>)}
           <button className={`${primary} w-full`} onClick={() => setSummary(null)}>Done</button>
         </Sheet>
       )}

@@ -43,7 +43,7 @@ export function PlateCalculator({ settings, change }) {
       <div className="flex flex-wrap gap-2">
         {PLATES[unit].map((p) => (
           <button key={p} aria-pressed={!off(p)} aria-label={`${p} ${unit} plate`}
-            className={`h-11 min-w-12 px-3 rounded-full font-semibold ${off(p) ? "bg-neutral-800 text-neutral-500 line-through" : "bg-orange-600 text-black"}`}
+            className={`h-11 min-w-12 px-3 rounded-full font-semibold ${off(p) ? "bg-neutral-800 text-neutral-500 line-through" : "bg-accent text-on-accent"}`}
             onClick={() => change({ platesOff: off(p) ? settings.platesOff.filter((x) => x !== `${unit}:${p}`) : [...settings.platesOff, `${unit}:${p}`] })}>{p}</button>
         ))}
       </div>
@@ -53,7 +53,7 @@ export function PlateCalculator({ settings, change }) {
           <div role="status" className="space-y-2">
             <div className="text-sm text-neutral-400">Put on each side</div>
             <div className="text-2xl font-black tabular-nums">{side.length ? side.join(" + ") : "Nothing"}</div>
-            {loaded !== total && <p className="text-orange-600">These plates can't make {total}. This loads {loaded} {unit}.</p>}
+            {loaded !== total && <p className="text-accent-text">These plates can't make {total}. This loads {loaded} {unit}.</p>}
           </div>
         ))}
     </section>
