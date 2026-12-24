@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { Trash2, Download, Upload, Copy } from "lucide-react";
 import { freshData } from "./constants.js";
-import { num, toUnit, toKg, fmtClock, text, sanitize, toCSV } from "./lib.js";
+import { num, toUnit, toKg, fmtClock, text, sanitize, toCSV, bodyCSV } from "./lib.js";
 import { saveFile, unlockAudio, beep, canNotify, askNotify, showRestNotification, startKeepAlive } from "./platform.js";
 import { PlateCalculator } from "./plates.jsx";
 import { card, field, btn, primary, secondary, Chips } from "./ui.jsx";
@@ -9,8 +9,8 @@ import { card, field, btn, primary, secondary, Chips } from "./ui.jsx";
 /* =========================================================
    8. SETTINGS TAB
    ========================================================= */
-const FONTS = { system: "Phone default", opensans: "Open Sans", sourcesans: "Source Sans", lora: "Lora", dmsans: "DM Sans", montserrat: "Montserrat", roboto: "Roboto", firasans: "Fira Sans", bitter: "Bitter" };
-const ACCENTS = { blue: "Dark blue", teal: "Teal", green: "Green", purple: "Purple", orange: "Orange" };
+const FONTS = { system: "Phone default", opensans: "Open Sans", sourcesans: "Source Sans", lora: "Lora", dmsans: "DM Sans", montserrat: "Montserrat", roboto: "Roboto", firasans: "Fira Sans", bitter: "Bitter", manga: "Manga" };
+const ACCENTS = { blue: "Dark blue", teal: "Teal", green: "Green", purple: "Purple", orange: "Orange", black: "Black", mono: "Black & white" };
 const SIZES = { normal: "Normal", large: "Large", xl: "Extra large" };
 
 export function SettingsTab({ data, update, confirm, toast }) {
@@ -30,9 +30,9 @@ export function SettingsTab({ data, update, confirm, toast }) {
   };
   const exportFile = async (kind) => {
     const stamp = new Date().toISOString().slice(0, 10);
-    const content = kind === "json" ? JSON.stringify({ app: "IronLog", version: 1, exported: new Date().toISOString(), ...data }, null, 2) : toCSV(data.workouts, s.unit);
-    const result = await saveFile(`ironlog-${stamp}.${kind}`, content, kind === "json" ? "application/json" : "text/csv");
-    if (result === "saved") toast(`${kind.toUpperCase()} exported.`);
+    const content = kind === "body" ? bodyCSV(data.body, s.unit, s.lengthUnit) : kind === "json" ? JSON.stringify({ app: "IronLog", version: 1, exported: new Date().toISOString(), ...data }, null, 2) : toCSV(data.workouts, s.unit);
+    const result = await saveFile(`ironlog-${kind === "body" ? "body-" : ""}${stamp}.${kind === "body" ? "csv" : kind}`, content, kind === "json" ? "application/json" : "text/csv");
+    if (result === "saved") toast(`${kind === "json" ? "Backup" : "CSV"} exported.`);
     if (result === "failed") { setBackup(content); toast("This view can't save files. Copy the text below."); }
   };
   const importText = (raw) => {
@@ -57,16 +57,16 @@ export function SettingsTab({ data, update, confirm, toast }) {
   const toggle = (key, label, onClick) => (
     <button className="w-full flex items-center justify-between h-12" role="switch" aria-checked={s[key]} onClick={onClick || (() => change({ [key]: !s[key] }))}>
       <span>{label}</span>
-      <span className={`w-14 h-8 rounded-full p-1 flex ${s[key] ? "bg-accent justify-end" : "bg-neutral-700 justify-start"}`}><span className="w-6 h-6 rounded-full bg-white" /></span>
+      <span className={`w-14 h-8 rounded-full p-1 flex ${s[key] ? "bg-accent justify-end" : "bg-neutral-700 justify-start"}`}><span className="w-6 h-6 rounded-full" style={{ background: s[key] ? "var(--color-on-accent)" : "#fff", boxShadow: "0 0 0 1px rgba(0,0,0,.25)" }} /></span>
     </button>
   );
   return (
     <div className="space-y-3">
       <h1 className="text-2xl font-black pt-4">Settings</h1>
-      <p className="text-sm text-neutral-400">IronLog version 7</p>
+      <p className="text-sm text-neutral-400">IronLog version 8</p>
       <PlateCalculator settings={s} change={change} />
       <section className={`${card} p-4 space-y-3`}>
-        <h2 className="font-bold">Colour</h2>
+        <h2 className="font-bold">Colour theme</h2>
         <Chips options={Object.values(ACCENTS)} value={ACCENTS[s.accent]} onChange={(v) => change({ accent: Object.keys(ACCENTS).find((k) => ACCENTS[k] === v) })} />
         <h2 className="font-bold pt-2">Font</h2>
         <Chips options={Object.values(FONTS)} value={FONTS[s.font]} onChange={(v) => change({ font: Object.keys(FONTS).find((k) => FONTS[k] === v) })} />
@@ -116,6 +116,7 @@ export function SettingsTab({ data, update, confirm, toast }) {
         <p className="text-sm text-neutral-400">Your data is stored only in this browser on this device. Clearing site data erases it, so export a backup regularly.</p>
         <button className={`${primary} w-full`} onClick={() => exportFile("json")}><Download size={18} />Export backup (JSON)</button>
         <button className={`${secondary} w-full`} onClick={() => exportFile("csv")}><Download size={18} />Export sets (CSV)</button>
+        {data.body.length > 0 && <button className={`${secondary} w-full`} onClick={() => exportFile("body")}><Download size={18} />Export measurements (CSV)</button>}
         <button className={`${secondary} w-full`} onClick={() => fileRef.current.click()}><Upload size={18} />Import backup (JSON)</button>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={onFile} />
         {backup && (

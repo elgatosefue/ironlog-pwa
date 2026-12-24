@@ -1,11 +1,11 @@
 /* IronLog service worker: cache the whole app, then serve it from the cache. */
-const VERSION = "98fd987a41"; // the build script replaces this whenever a file changes
+const VERSION = "5854493310"; // the build script replaces this whenever a file changes
 const CACHE = "ironlog-" + VERSION;
 const FILES = [
   "./", "./index.html", "./styles.css", "./app.js", "./manifest.json",
   "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png",
   "./fonts/opensans.woff", "./fonts/sourcesans.woff", "./fonts/lora.woff",
-  "./fonts/dmsans.woff", "./fonts/montserrat.woff", "./fonts/roboto.woff", "./fonts/firasans.woff", "./fonts/firasansbold.woff", "./fonts/bitter.woff",
+  "./fonts/dmsans.woff", "./fonts/montserrat.woff", "./fonts/roboto.woff", "./fonts/firasans.woff", "./fonts/firasansbold.woff", "./fonts/bitter.woff", "./fonts/manga.woff", "./fonts/mangabold.woff",
 ];
 
 self.addEventListener("install", (event) => {

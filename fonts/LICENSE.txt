@@ -9,6 +9,7 @@ Montserrat: Copyright 2011 The Montserrat Project Authors (https://github.com/Ju
 Roboto: Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
 Fira Sans: Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
 Bitter: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+Comic Relief (the "Manga" option): Copyright 2013 The Comic Relief Project Authors (https://github.com/loudifier/Comic-Relief)
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

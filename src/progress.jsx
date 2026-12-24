@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { toUnit, round, fmtDate, isAssisted, sessionsFor, sessionStats } from "./lib.js";
-import { card, Stat } from "./ui.jsx";
+import { card, Stat, Chips } from "./ui.jsx";
+import { BodyPanel } from "./body.jsx";
 
 /* Compares the heaviest working set of the last two sessions of each exercise.
    Less help counts as progress on assisted machines; bodyweight moves compare reps. */
@@ -23,14 +24,22 @@ export function progressRows(workouts, unit) {
   }).filter(Boolean).sort((a, b) => b.better - a.better || b.date - a.date);
 }
 
-export function ProgressTab({ data, onPick }) {
+export function ProgressTab({ data, update, confirm, toast, onPick }) {
+  const [view, setView] = useState("Lifts");
+  const top = (
+    <>
+      <h1 className="text-2xl font-black pt-4">Progress</h1>
+      <Chips options={["Lifts", "Body"]} value={view} onChange={setView} />
+    </>
+  );
   const unit = data.settings.unit;
   const rows = progressRows(data.workouts, unit);
   const count = (n) => rows.filter((r) => r.change !== null && r.better === n).length;
   const label = (r) => (r.key === "reps" ? "reps" : r.key === "assist" ? `${unit} help` : unit);
+  if (view === "Body") return <div className="space-y-3">{top}<BodyPanel data={data} update={update} confirm={confirm} toast={toast} /></div>;
   return (
     <div className="space-y-3">
-      <h1 className="text-2xl font-black pt-4">Progress</h1>
+      {top}
       <p className="text-sm text-neutral-400">Heaviest set, last session against the one before.</p>
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Went up" value={count(1)} />

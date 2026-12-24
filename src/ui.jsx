@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Plus, X, Search, ChevronRight } from "lucide-react";
-import { MUSCLES, EQUIPMENT } from "./constants.js";
-import { uid, round, fmtDate, text } from "./lib.js";
+import { MUSCLES, EQUIPMENT, REST_CHOICES } from "./constants.js";
+import { uid, round, fmtDate, fmtClock, text } from "./lib.js";
 import { useBack } from "./platform.js";
 
 /* =========================================================
@@ -37,6 +37,23 @@ export function Stat({ label, value, sub }) {
     </div>
   );
 }
+export function RestSelect({ id, label, exId, entryRest, settings, onChange }) {
+  return (
+    <select id={id} aria-label={label} className="h-9 rounded-full bg-neutral-800 px-2 text-sm ml-1" value={settings.exRest[exId] ?? entryRest ?? ""}
+      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}>
+      <option value="">Default {settings.rest ? fmtClock(settings.rest) : "off"}</option>
+      <option value="0">Off</option>
+      {REST_CHOICES.map((s) => <option key={s} value={s}>{fmtClock(s)}</option>)}
+    </select>
+  );
+}
+/* The chosen rest belongs to the exercise, so it applies in every workout. */
+export const withExRest = (settings, exId, seconds) => {
+  const exRest = { ...settings.exRest };
+  if (seconds === null) delete exRest[exId];
+  else exRest[exId] = seconds;
+  return { ...settings, exRest };
+};
 export function Chips({ options, value, onChange }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -122,8 +139,8 @@ export function LineChart({ points, unit }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Progress over time">
         {[lo, (lo + hi) / 2, hi].map((v) => (
           <g key={v}>
-            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#262626" />
-            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#a3a3a3">{round(v, 1)}</text>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--color-neutral-800)" />
+            <text x={L - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-neutral-400)">{round(v, 1)}</text>
           </g>
         ))}
         <polyline fill="none" stroke="var(--color-accent-text)" strokeWidth="2.5" points={points.map((p, k) => `${x(k)},${y(p.v)}`).join(" ")} />
@@ -133,8 +150,8 @@ export function LineChart({ points, unit }) {
             <circle cx={x(k)} cy={y(p.v)} r={k === i ? 5.5 : 3.5} fill="var(--color-accent-text)" />
           </g>
         ))}
-        <text x={L} y={H - 6} fontSize="11" fill="#a3a3a3">{day(points[0].date)}</text>
-        {points.length > 1 && <text x={W - R} y={H - 6} textAnchor="end" fontSize="11" fill="#a3a3a3">{day(points[points.length - 1].date)}</text>}
+        <text x={L} y={H - 6} fontSize="11" fill="var(--color-neutral-400)">{day(points[0].date)}</text>
+        {points.length > 1 && <text x={W - R} y={H - 6} textAnchor="end" fontSize="11" fill="var(--color-neutral-400)">{day(points[points.length - 1].date)}</text>}
       </svg>
     </div>
   );

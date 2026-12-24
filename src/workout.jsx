@@ -3,9 +3,9 @@ import { Plus, Minus, X, Repeat, Pencil, CalendarDays, Check, Trash2, Play, Time
 import { SET_TYPES } from "./constants.js";
 import { PROGRAM } from "./program.js";
 import { DayEditor, programDays } from "./editor.jsx";
-import { uid, num, toUnit, toKg, fmtWeight, fmtVolume, fmtClock, fmtDate, isAssisted, setVolume, workoutVolume, sessionsFor, records, matchPrevious, blankSet, newEntry, groupEntries, newProgram, MAX_WEEKS, WEEKDAYS } from "./lib.js";
+import { uid, num, toUnit, toKg, fmtWeight, fmtVolume, fmtClock, fmtDate, isAssisted, setVolume, workoutVolume, sessionsFor, records, matchPrevious, blankSet, newEntry, groupEntries, restFor, newProgram, MAX_WEEKS, WEEKDAYS } from "./lib.js";
 import { unlockAudio, beep, useWakeLock, useNow, useKeepAlive, showRestNotification } from "./platform.js";
-import { card, field, btn, primary, secondary, Sheet, IconButton, ExerciseGrid, planDetail, ExerciseBrowser } from "./ui.jsx";
+import { card, field, btn, primary, secondary, Sheet, IconButton, ExerciseGrid, planDetail, ExerciseBrowser, RestSelect, withExRest } from "./ui.jsx";
 
 /* =========================================================
    5. WORKOUT TAB
@@ -40,7 +40,7 @@ export function SetRow({ set, index, label, prev, unit, onChange, onToggle, onMe
 
 const tile = "flex-1 min-w-0 h-14 rounded-xl flex flex-col items-center justify-center gap-1 text-xs font-semibold text-neutral-300 bg-neutral-800/60";
 
-export function ActiveWorkout({ data, update, exercises, addExercise, toast, confirm, onFinished }) {
+export function ActiveWorkout({ data, update, exercises, addExercise, toast, confirm, onFinished, onRecord }) {
   const { active, settings, workouts } = data;
   const unit = settings.unit;
   const [picking, setPicking] = useState(false);
@@ -70,14 +70,34 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
     const count = (e) => (e.offset || 0) + e.sets.filter((s) => s.done).length;
     const round = count(entry) + 1;
     const waiting = group.find((e) => e.key !== entry.key && count(e) < Math.min(round, (e.offset || 0) + e.sets.length));
-    const rest = waiting ? 0 : group[group.length - 1].rest ?? settings.rest;
+    const rest = waiting ? 0 : restFor(group[group.length - 1], settings);
     if (waiting) toast(`Superset: now ${waiting.name}`);
+    const record = brokenRecord(entry, set, num(weight), num(reps));
+    if (record) onRecord(record);
     edit((a) => ({
       ...a,
       restEnd: rest ? Date.now() + rest * 1000 : null,
       restTotal: rest || null,
       entries: a.entries.map((e) => (e.key !== entry.key ? e : { ...e, sets: e.sets.map((s) => (s.id === set.id ? { ...s, weight, reps, done: true } : s)) })),
     }));
+  };
+
+  /* A record needs an earlier session to beat; warm-ups never count. */
+  const brokenRecord = (entry, set, typed, reps) => {
+    const past = sessionsFor(workouts, entry.exId);
+    if (set.type === "warmup" || !past.length) return null;
+    const here = active.entries.filter((e) => e.exId === entry.exId).flatMap((e) => e.sets)
+      .filter((s) => s.done && s.id !== set.id && s.type !== "warmup")
+      .map((s) => ({ type: s.type, kg: toKg(num(s.weight), unit), reps: num(s.reps) || 0 }));
+    const old = records([...past, { exId: entry.exId, sets: here }]);
+    const kg = toKg(typed, unit);
+    if (isAssisted(entry.exId)) {
+      return kg > 0 && old.assist < Infinity && kg < old.assist - 0.01
+        ? { name: entry.name, value: `${fmtWeight(kg, unit)} help × ${reps}`, before: `${fmtWeight(old.assist, unit)} help` } : null;
+    }
+    if (kg > 0 && old.weight > 0 && kg > old.weight + 0.01) return { name: entry.name, value: `${fmtWeight(kg, unit)} × ${reps}`, before: fmtWeight(old.weight, unit) };
+    if (!kg && !old.weight && reps > old.reps) return { name: entry.name, value: `${reps} reps`, before: `${old.reps} reps` };
+    return null;
   };
 
   /* Start the rest timer by hand, without ticking a set. */
@@ -198,12 +218,9 @@ export function ActiveWorkout({ data, update, exercises, addExercise, toast, con
               <h3 className="flex-1 min-w-0 pl-1 text-lg font-bold leading-snug">{entry.name}</h3>
               <label className="flex items-center text-neutral-400">
                 <Timer size={16} />
-                <select id={`rest-${entry.key}`} aria-label={`Rest time for ${entry.name}`} className="h-9 rounded-full bg-neutral-800 px-2 text-sm ml-1" value={entry.rest ?? ""}
-                  onChange={(e) => editEntry(entry.key, (x) => ({ ...x, rest: e.target.value === "" ? null : Number(e.target.value) }))}>
-                  <option value="">Default</option>
-                  <option value="0">Off</option>
-                  {[30, 60, 90, 120, 150, 180, 240, 300].map((s) => <option key={s} value={s}>{fmtClock(s)}</option>)}
-                </select>
+                <RestSelect id={`rest-${entry.key}`} label={`Rest time for ${entry.name}`} exId={entry.exId} entryRest={entry.rest} settings={settings}
+                  onChange={(v) => update((d) => ({ ...d, settings: withExRest(d.settings, entry.exId, v),
+                    active: d.active && { ...d.active, entries: d.active.entries.map((x) => (x.exId === entry.exId ? { ...x, rest: null } : x)) } }))} />
               </label>
               <button aria-label={`Remove ${entry.name}`} className="h-11 w-11 grid place-items-center text-neutral-500"
                 onClick={() => confirm(`Remove ${entry.name} and its sets from this workout?`, "Remove", () => edit((a) => ({ ...a, entries: a.entries.filter((x) => x.key !== entry.key) })))}>

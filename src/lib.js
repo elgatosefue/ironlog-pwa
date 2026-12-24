@@ -1,4 +1,4 @@
-import { LB_PER_KG, MUSCLES, EQUIPMENT, SET_TYPES, DEFAULT_SETTINGS } from "./constants.js";
+import { LB_PER_KG, MUSCLES, EQUIPMENT, SET_TYPES, DEFAULT_SETTINGS, BODY_FIELDS } from "./constants.js";
 
 /* =========================================================
    2. PURE HELPERS
@@ -122,6 +122,11 @@ export function sanitize(raw) {
       ref: text(d.ref, uid()), week: Math.min(MAX_WEEKS, Math.max(1, num(d.week) || 1)), name: text(d.name, "Day"), entries: planEntries(d.entries),
     })),
   }));
+  const body = list(raw.body).map((m) => {
+    const out = { id: text(m.id, uid()), date: num(m.date) || Date.now() };
+    BODY_FIELDS.forEach(([k]) => { if (num(m[k])) out[k] = num(m[k]); });
+    return out;
+  });
   let active = null;
   if (isObj(raw.active)) {
     active = {
@@ -145,15 +150,17 @@ export function sanitize(raw) {
       unit: s.unit === "lbs" ? "lbs" : "kg",
       rest: restValue(s.rest) ?? DEFAULT_SETTINGS.rest,
       sound: s.sound !== false, vibrate: s.vibrate !== false, awake: s.awake !== false, programSince: num(s.programSince) || 0,
-      accent: ["orange", "blue", "teal", "green", "purple"].includes(s.accent) ? s.accent : "orange",
+      accent: ["orange", "blue", "teal", "green", "purple", "black", "mono"].includes(s.accent) ? s.accent : "orange",
+      exRest: Object.fromEntries(Object.entries(isObj(s.exRest) ? s.exRest : {}).filter(([, v]) => restValue(v) !== null).map(([k, v]) => [k, restValue(v)])),
+      lengthUnit: s.lengthUnit === "in" ? "in" : "cm",
       programName: text(s.programName, ""),
-      font: ["system", "opensans", "sourcesans", "lora", "dmsans", "montserrat", "roboto", "firasans", "bitter"].includes(s.font) ? s.font : "system",
+      font: ["system", "opensans", "sourcesans", "lora", "dmsans", "montserrat", "roboto", "firasans", "bitter", "manga"].includes(s.font) ? s.font : "system",
       textSize: ["normal", "large", "xl"].includes(s.textSize) ? s.textSize : "normal",
       notify: s.notify === true, keepAlive: s.keepAlive !== false,
       bar: { kg: num(s.bar?.kg) ?? 20, lbs: num(s.bar?.lbs) ?? 45 },
       platesOff: (Array.isArray(s.platesOff) ? s.platesOff : []).filter((x) => typeof x === "string").slice(0, 30),
     },
-    custom, programEdits, programs, workouts, templates, active,
+    custom, programEdits, programs, workouts, templates, body, active,
   };
 }
 
@@ -170,6 +177,17 @@ export function toCSV(workouts, unit) {
         rows.push([new Date(w.start).toISOString(), w.name, Math.round((w.end - w.start) / 60000), e.name, i + 1,
           SET_TYPES[s.type].label, s.kg === null ? "" : toUnit(s.kg, unit), s.reps, s.rpe ?? "", toUnit(setVolume(s, e.exId), unit)]))));
   return rows.map((r) => r.map(cell).join(",")).join("\r\n");
+}
+
+export const restFor = (entry, settings) => settings.exRest[entry.exId] ?? entry.rest ?? settings.rest;
+
+export const toLength = (cm, unit) => round(unit === "in" ? cm / 2.54 : cm, 1);
+export const fromLength = (v, unit) => (unit === "in" ? v * 2.54 : v);
+export function bodyCSV(body, unit, lengthUnit) {
+  const head = ["Date", ...BODY_FIELDS.map(([, label, kind]) => `${label} (${kind === "weight" ? unit : kind === "length" ? lengthUnit : "%"})`)];
+  const rows = [...body].sort((a, b) => a.date - b.date).map((m) => [new Date(m.date).toISOString().slice(0, 10),
+    ...BODY_FIELDS.map(([k, , kind]) => (!m[k] ? "" : kind === "weight" ? toUnit(m[k], unit) : kind === "length" ? toLength(m[k], lengthUnit) : m[k]))]);
+  return [head, ...rows].map((r) => r.join(",")).join("\r\n");
 }
 
 /* A superset is a run of neighbouring entries that share the same group id. */

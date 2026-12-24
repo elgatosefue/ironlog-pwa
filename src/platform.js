@@ -56,6 +56,18 @@ export function beep() {
     osc.start(at); osc.stop(at + 0.2);
   });
 }
+export function fanfare() {
+  if (!audioCtx) return;
+  [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.38]].forEach(([freq, t], i) => {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), at = audioCtx.currentTime + t, len = i === 3 ? 0.6 : 0.14;
+    osc.type = "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.4, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + len);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(at); osc.stop(at + len);
+  });
+}
 export function useWakeLock(on) {
   useEffect(() => {
     if (!on || !navigator.wakeLock) return;

@@ -3,12 +3,13 @@ import { Dumbbell, ListChecks, History, Settings, Trophy, TrendingUp } from "luc
 import { ProgressTab } from "./progress.jsx";
 import { STORAGE_KEY, BUILT_IN } from "./constants.js";
 import { toUnit, workoutVolume, setCount } from "./lib.js";
-import { loadData } from "./platform.js";
+import { loadData, fanfare } from "./platform.js";
 import { primary, secondary, Sheet, Stat, ExerciseBrowser } from "./ui.jsx";
 import { ActiveWorkout, StartScreen, RestBar } from "./workout.jsx";
 import { ExerciseDetail } from "./exercises.jsx";
 import { HistoryTab } from "./history.jsx";
 import { SettingsTab } from "./settings.jsx";
+import { Celebration } from "./celebrate.jsx";
 
 /* =========================================================
    9. APP SHELL
@@ -24,6 +25,7 @@ export default function App() {
   const [dialog, setDialog] = useState(null);
   const [summary, setSummary] = useState(null);
   const [message, setMessage] = useState("");
+  const [record, setRecord] = useState(null);
   const mainRef = useRef(null);
   const update = useCallback((fn) => setData(fn), []);
   const toast = useCallback((m) => setMessage(m), []);
@@ -40,6 +42,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.font = font;
     document.documentElement.dataset.accent = accent;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", accent === "mono" ? "#ffffff" : "#000000");
     document.documentElement.style.fontSize = { large: "17.5px", xl: "19px" }[textSize] || "";
   }, [font, textSize, accent]);
   useEffect(() => {
@@ -47,6 +50,11 @@ export default function App() {
     const id = setTimeout(() => setMessage(""), 3000);
     return () => clearTimeout(id);
   }, [message]);
+  useEffect(() => {
+    if (!record) return;
+    const id = setTimeout(() => setRecord(null), 4000);
+    return () => clearTimeout(id);
+  }, [record]);
   useEffect(() => { mainRef.current?.scrollTo(0, 0); }, [tab, detail]);
 
   const exercise = exercises.find((e) => e.id === detail);
@@ -58,18 +66,23 @@ export default function App() {
         {problem && <p role="alert" className="my-2 p-3 rounded-lg bg-red-950 text-red-200 text-sm">{problem}</p>}
         {tab === "Workout" && (data.active
           ? <ActiveWorkout data={data} update={update} exercises={exercises} addExercise={addExercise} toast={toast} confirm={confirm}
-              onFinished={(workout, prs) => setSummary({ workout, prs })} />
+              onFinished={(workout, prs) => setSummary({ workout, prs })}
+              onRecord={(r) => {
+                setRecord(r);
+                if (data.settings.sound) setTimeout(fanfare, 50);
+                if (data.settings.vibrate) { try { navigator.vibrate?.([120, 60, 120, 60, 300]); } catch (e) { /* unsupported */ } }
+              }} />
           : <StartScreen data={data} update={update} exercises={exercises} addExercise={addExercise} confirm={confirm} />)}
         {tab === "Exercises" && (exercise
-          ? <ExerciseDetail exercise={exercise} data={data} onBack={() => setDetail(null)}
+          ? <ExerciseDetail exercise={exercise} data={data} update={update} onBack={() => setDetail(null)}
               onDelete={data.custom.some((c) => c.id === exercise.id) ? () => {
                 if (used(exercise.id)) return toast("Remove it from routines and the current workout first.");
                 confirm(`Delete ${exercise.name}? Past workouts keep it.`, "Delete", () => { setDetail(null); update((d) => ({ ...d, custom: d.custom.filter((c) => c.id !== exercise.id) })); });
               } : null} />
           : <div className="space-y-3"><h1 className="text-2xl font-black pt-4">Exercises</h1><ExerciseBrowser exercises={exercises} onCreate={addExercise} onPick={(e) => setDetail(e.id)} /></div>)}
         {tab === "Progress" && (exercise
-          ? <ExerciseDetail exercise={exercise} data={data} backLabel="Progress" onBack={() => setDetail(null)} />
-          : <ProgressTab data={data} onPick={(id) => (exercises.some((e) => e.id === id) ? setDetail(id) : toast("That exercise was deleted."))} />)}
+          ? <ExerciseDetail exercise={exercise} data={data} update={update} backLabel="Progress" onBack={() => setDetail(null)} />
+          : <ProgressTab data={data} update={update} confirm={confirm} toast={toast} onPick={(id) => (exercises.some((e) => e.id === id) ? setDetail(id) : toast("That exercise was deleted."))} />)}
         {tab === "History" && <HistoryTab data={data} update={update} confirm={confirm} toast={toast} />}
         {tab === "Settings" && <SettingsTab data={data} update={update} confirm={confirm} toast={toast} />}
       </main>
@@ -85,6 +98,7 @@ export default function App() {
         ))}
       </nav>
 
+      {record && <Celebration record={record} onClose={() => setRecord(null)} />}
       {summary && (
         <Sheet title="Workout saved" onClose={() => setSummary(null)}>
           <div className="grid grid-cols-3 gap-2">
@@ -92,6 +106,7 @@ export default function App() {
             <Stat label="Sets" value={setCount(summary.workout)} />
             <Stat label={`Volume, ${data.settings.unit}`} value={Math.round(toUnit(workoutVolume(summary.workout), data.settings.unit)).toLocaleString()} />
           </div>
+          {summary.prs.length > 0 && <h3 className="font-black text-lg text-accent-text">You lifted higher!</h3>}
           {summary.prs.map((p) => <p key={p} className="flex gap-2"><Trophy size={18} className="text-accent-text shrink-0" />{p}</p>)}
           <button className={`${primary} w-full`} onClick={() => setSummary(null)}>Done</button>
         </Sheet>
